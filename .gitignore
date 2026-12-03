@@ -71,3 +71,5 @@ server
 screenshot_*.png
 flow-*.png
 child-home*.png
+docs/class_diagram_admin_child.txt
+docs/class_diagram_teacher_classroom.txt
