@@ -361,31 +361,6 @@ export function ChildRecognitions({ streakDays }: { streakDays?: number } = {}) 
           </div>
         </div>
 
-        {/* INSPIRING CHEERING BANNER FROM KOKO - FULL WIDTH & PROMINENT */}
-        <div className="mt-4 flex flex-col sm:flex-row items-center gap-4 rounded-3xl border-2 border-amber-200 bg-white/80 p-5 sm:p-6 backdrop-blur-xs shadow-md">
-          <div className="shrink-0">
-            <KokoMascot state="celebrating" size="sm" interactive={false} />
-          </div>
-          <div className="min-w-0 flex-1 text-center sm:text-left">
-            <p className="text-base sm:text-lg md:text-xl font-black text-amber-950">
-              Chú gấu Koko rất tự hào về bé {user.name}! 🌟
-            </p>
-            <p className="text-xs sm:text-sm md:text-base font-bold text-amber-900 mt-1">
-              Mỗi ngày bé ôn tập 5 phút cùng ba mẹ và vượt qua các bài học mới sẽ giúp ngọn lửa chuyên cần rực sáng và nhanh chóng giành Cúp Vàng tuần tới của lớp nhé!
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              sfx.playPop();
-              setShowBadgesModal(true);
-            }}
-            className="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 px-6 py-3 sm:px-7 sm:py-3.5 text-sm sm:text-base font-black text-amber-950 shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer"
-          >
-            <span>Bộ Sưu Tập Huy Hiệu</span>
-            <ArrowRight className="h-5 w-5" />
-          </button>
-        </div>
       </div>
 
       {/* BADGES & STICKERS MODAL */}

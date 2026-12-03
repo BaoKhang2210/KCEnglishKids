@@ -565,9 +565,7 @@ export function buildPracticeQuestions(
   let previousWordId: string | undefined;
   for (let turn = 1 as 1 | 2 | 3; turn <= roundTotal; turn = (turn + 1) as 1 | 2 | 3) {
     const roundQuestions = turn === 1
-      ? arrangeRoundOne(uniqueWords.map((word) => createQuestion(word, turn)).filter((question) =>
-        !(question.variant === 'A' && question.isAbstractVisual && ageGroup !== '5-6'),
-      ), previousWordId)
+      ? arrangeRoundOne(uniqueWords.map((word) => createQuestion(word, turn)), previousWordId)
       : rotateAwayFromPrevious(uniqueWords
         .filter((word) => {
           if (turn !== 2) return true;
