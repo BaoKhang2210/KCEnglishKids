@@ -57,10 +57,9 @@ exports.library = async (req, res, next) => {
       });
     }
     const vocabulary = [...words.values()];
-    const games = catalog.games.filter(game => game.enabled && (
-      usable(game, vocabulary).length >= game.minVocab ||
-      game.id === 'balloon-float'
-    )).map(game => game.id);
+    const games = catalog.games
+      .filter(game => game.enabled && usable(game, vocabulary).length >= game.minVocab)
+      .map(game => game.id);
     res.json({ success: true, data: { ageGroupCode: child.ageGroupCode, vocabulary, lessons: groups, gameIds: games, catalogRevision: catalog.revision } });
   } catch (error) { next(error); }
 };
