@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Check,
-  Droplets,
   LockKeyhole,
   Sparkles,
   Star,
@@ -14,12 +13,11 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useRewards } from '../../context/RewardContext';
-import { api, topicsApi, lessonsApi, vocabularyApi, streakApi, vocabReviewApi } from '../../services/api';
+import { api, topicsApi, lessonsApi, vocabularyApi, streakApi } from '../../services/api';
 import type { Topic, Vocabulary, RewardChest, ChildStreakData } from '../../types';
 import { ChildHeader } from '../../components/child/ChildHeader';
 import { ChildRecognitions } from '../../components/child/ChildRecognitions';
 import { ChildBottomNav } from '../../components/child/ChildBottomNav';
-import { KokoMascot } from '../../components/child/KokoMascot';
 import { ChildArcadeSection } from '../../components/child/ChildArcadeSection';
 import { ChildVocabNotebookSection } from '../../components/child/ChildVocabNotebookSection';
 import { ChildVideoLibrarySection } from '../../components/child/video/ChildVideoLibrarySection';
@@ -153,7 +151,6 @@ export const ChildHomePage: React.FC = () => {
   const [units, setUnits] = useState<CurriculumUnit[]>([]);
   const [ageTopics, setAgeTopics] = useState<Topic[]>([]);
   const [vocabularyList, setVocabularyList] = useState<Vocabulary[]>([]);
-  const [dueWordCount, setDueWordCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
   // §1.2 — Reward chest flow (Màn 1: kệ rương, Màn 2: mở quà)
@@ -284,12 +281,7 @@ export const ChildHomePage: React.FC = () => {
               setHomeReviewSummary(null);
             });
 
-          try {
-            const dueRes = await vocabReviewApi.getDue(childId, 1);
-            setDueWordCount(Number(dueRes.data?.total) || 0);
-          } catch {
-            /* The notebook shows its own retry state. */
-          }
+          /* dueWordCount removed with compact banner */
         }
       } catch (err) {
         console.error('Failed to load child home data:', err);
@@ -805,34 +797,34 @@ export const ChildHomePage: React.FC = () => {
                     {/* Badges / Stickers Switcher + Kệ Rương Báu */}
                     <div className="flex flex-wrap items-center gap-3">
                       <div className="grid grid-cols-1 gap-2.5 p-1.5 bg-slate-100 rounded-2xl max-w-3xl flex-1 min-w-[280px] sm:grid-cols-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          sfx.playPop();
-                          setRewardTab('badges');
-                        }}
-                        className={`py-2.5 px-4 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${rewardTab === 'badges'
-                          ? 'bg-white text-purple-900 shadow-sm ring-2 ring-purple-300'
-                          : 'text-slate-500 hover:text-slate-800'
-                          }`}
-                      >
-                        <Trophy className="w-4 h-4 text-purple-600" />
-                        <span>Huy hiệu ({unlockedCount}/{evaluatedBadges.length})</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          sfx.playPop();
-                          setRewardTab('stickers');
-                        }}
-                        className={`py-2.5 px-4 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${rewardTab === 'stickers'
-                          ? 'bg-white text-rose-900 shadow-sm ring-2 ring-rose-300'
-                          : 'text-slate-500 hover:text-slate-800'
-                          }`}
-                      >
-                        <Gift className="w-4 h-4 text-rose-500" />
-                        <span>Sticker ({unlockedStickers.length}/{ALL_STICKERS.length})</span>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            sfx.playPop();
+                            setRewardTab('badges');
+                          }}
+                          className={`py-2.5 px-4 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${rewardTab === 'badges'
+                            ? 'bg-white text-purple-900 shadow-sm ring-2 ring-purple-300'
+                            : 'text-slate-500 hover:text-slate-800'
+                            }`}
+                        >
+                          <Trophy className="w-4 h-4 text-purple-600" />
+                          <span>Huy hiệu ({unlockedCount}/{evaluatedBadges.length})</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            sfx.playPop();
+                            setRewardTab('stickers');
+                          }}
+                          className={`py-2.5 px-4 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${rewardTab === 'stickers'
+                            ? 'bg-white text-rose-900 shadow-sm ring-2 ring-rose-300'
+                            : 'text-slate-500 hover:text-slate-800'
+                            }`}
+                        >
+                          <Gift className="w-4 h-4 text-rose-500" />
+                          <span>Sticker ({unlockedStickers.length}/{ALL_STICKERS.length})</span>
+                        </button>
                         <button type="button" onClick={() => { sfx.playPop(); setRewardTab('stars'); }} aria-pressed={rewardTab === 'stars'} className={`min-h-12 rounded-xl px-3 py-2.5 font-black text-xs sm:text-sm flex items-center justify-center gap-2 ${rewardTab === 'stars' ? 'bg-white text-amber-900 shadow-sm ring-2 ring-amber-300' : 'text-slate-500 hover:text-slate-800'}`}>
                           <Star className="h-4 w-4 text-amber-500" />Sao ({ledger ? totalStars : rewardsLoading ? '…' : '!'})
                         </button>

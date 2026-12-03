@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Award, Bell, Flame, Star, Sparkles, Target, ArrowRight } from 'lucide-react';
+import { Award, Bell, Flame, Star, Sparkles, Target } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { recognitionApi, recognitionDate } from '../../services/recognitionApi';
 import type { ChildRecognition } from '../../services/recognitionApi';
 import { useAuth } from '../../context/AuthContext';
 import { useRewards } from '../../context/RewardContext';
 import { sfx } from '../../utils/audio';
-import { KokoMascot } from './KokoMascot';
 import { ChildBadgesModal } from './ChildBadgesModal';
 import { CertificateModal } from './CertificateModal';
 
