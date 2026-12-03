@@ -734,6 +734,7 @@ export const ChildHomePage: React.FC = () => {
                   <ChildArcadeSection
                     vocabularyList={vocabularyList}
                     ageGroupCode={ageCode}
+                    journeyLessons={displayUnits.flatMap(unit => unit.lessons)}
                     onNavigateTab={goTab}
                   />
                 </section>

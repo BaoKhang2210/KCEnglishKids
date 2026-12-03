@@ -33,12 +33,11 @@ export const GameRunner: React.FC<GameRunnerProps> = ({
   onNextGame,
 }) => {
   const definition: GameDefinition = GAME_REGISTRY[config.gameId] || GAME_REGISTRY['bubble-pop'];
-  const { state, targetVocab, attempts, isAssisted, dispatch, restart, hasCheckpoint } = useGameSession(config, definition);
+  const { state, targetVocab, attempts, isAssisted, dispatch, restart } = useGameSession(config, definition);
   const scheduleTimeout = useManagedTimeout();
 
   const [GameComponent, setGameComponent] = useState<React.ComponentType<any> | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [hasStarted, setHasStarted] = useState(false);
   const completedOnceRef = useRef(false);
   const completedTargetRef = useRef<number | null>(null);
   const currentRound = useRef(state.targetIndex);
@@ -81,10 +80,10 @@ export const GameRunner: React.FC<GameRunnerProps> = ({
     || (definition.category === 'tap_pop' ? 'pop_the' : 'touch_the');
 
   useEffect(() => {
-    if (hasStarted && state.status === 'playing' && targetVocab) {
+    if (state.status === 'playing' && targetVocab) {
       void playInstruction(phrase, targetVocab.english, targetVocab.audioUrl);
     }
-  }, [hasStarted, state.status, state.targetIndex, targetVocab, phrase]);
+  }, [state.status, state.targetIndex, targetVocab, phrase]);
 
   const handleCorrect = useCallback(() => {
     if (!targetVocab || state.status !== 'playing' || currentRound.current !== state.targetIndex || completedTargetRef.current === state.targetIndex) return;
@@ -104,6 +103,9 @@ export const GameRunner: React.FC<GameRunnerProps> = ({
 
   const handleWrong = useCallback((chosenVocabId?: string) => {
     if (!targetVocab || state.status !== 'playing' || currentRound.current !== state.targetIndex || completedTargetRef.current === state.targetIndex) return;
+    const nextAttemptCount = attempts + 1;
+    const hintAfterWrongAttempts = config.gameId === 'balloon-float' ? 4 : 2;
+    const autoAssistAfterWrongAttempts = config.gameId === 'balloon-float' ? 4 : 3;
     dispatch({ type: 'RECORD_ATTEMPT', wordId: targetVocab._id, wrongVocabId: chosenVocabId });
     if (config.childId && !config.preview) {
       vocabStatsService.recordAttempt(config.childId, targetVocab._id, {
@@ -115,16 +117,16 @@ export const GameRunner: React.FC<GameRunnerProps> = ({
       });
     }
 
-    if (attempts + 1 >= 3) {
+    if (nextAttemptCount >= autoAssistAfterWrongAttempts) {
       dispatch({ type: 'SET_ASSISTED', wordId: targetVocab._id });
       scheduleTimeout(() => {
         handleCorrect();
       }, 900);
     } else {
-      if (attempts + 1 >= 2) dispatch({ type: 'SET_ASSISTED', wordId: targetVocab._id });
+      if (nextAttemptCount >= hintAfterWrongAttempts) dispatch({ type: 'SET_ASSISTED', wordId: targetVocab._id });
       playEncouragementAudio();
     }
-  }, [targetVocab, state.status, state.targetIndex, config.childId, config.preview, attempts, dispatch, handleCorrect, scheduleTimeout]);
+  }, [targetVocab, state.status, state.targetIndex, config.childId, config.preview, config.gameId, attempts, dispatch, handleCorrect, scheduleTimeout]);
 
   const handleReplay = useCallback(() => {
     if (targetVocab) {
@@ -166,25 +168,20 @@ export const GameRunner: React.FC<GameRunnerProps> = ({
     return next && next.id !== config.gameId ? next.id : games.find((g) => g.id !== config.gameId)?.id;
   }, [unitNumber, lessonNumber, config.gameId, config.vocabularyList, allowedGameIds]);
 
-  const isMemoryMatch = config.gameId === 'memory-match';
-  const memoryPairCount = config.ageGroup === '3-4' ? 2 : config.ageGroup === '4-5' ? 3 : 4;
-  const displayTotalTargets = isMemoryMatch ? Math.min(memoryPairCount, config.vocabularyList.length) : state.targetOrder.length;
-  const displayCurrentIndex = isMemoryMatch ? Math.min(state.targetIndex, displayTotalTargets - 1) : state.targetIndex;
-
   return createPortal(
     <div className="fixed inset-0 z-50 flex flex-col w-full h-full overflow-hidden bg-slate-900">
       <GameFullscreenShell
         title={definition.title}
         categoryIcon={<GameIcon gameId={config.gameId} className="w-7 h-7 sm:w-8 sm:h-8" />}
-        currentIndex={displayCurrentIndex}
-        totalTargets={displayTotalTargets}
+        currentIndex={state.targetIndex}
+        totalTargets={state.targetOrder.length}
         stars={state.stars}
+        showProgress
+        showStars={state.status !== 'complete'}
         onBack={onExit}
-        onReplayAudio={hasStarted && state.status === 'playing' ? handleReplay : undefined}
       >
         {state.status === 'complete' ? (
           <GameCompleteScreen
-            stars={state.stars}
             practicedWords={practicedWords}
             onPlayAgain={handleRestart}
             onHome={onExit}
@@ -196,22 +193,6 @@ export const GameRunner: React.FC<GameRunnerProps> = ({
             <p className="text-2xl font-black">Let’s play another time!</p>
             <button type="button" onClick={onExit} className="min-h-16 min-w-44 rounded-3xl bg-amber-300 px-8 text-xl font-black text-slate-950 shadow-lg cursor-pointer">Back</button>
           </div>
-        ) : !hasStarted && !loadFailed ? (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-3 px-5 text-center text-white">
-            <KokoMascot state={hasCheckpoint ? 'encouraging' : 'waving'} size="lg" interactive={false} speechBubble={hasCheckpoint ? "Let's keep going!" : 'Ready to play?'} />
-            <div className="flex items-center gap-3 text-3xl font-black sm:text-4xl">
-              <GameIcon gameId={config.gameId} className="w-12 h-12" />
-              {definition.title}
-            </div>
-            <p className="max-w-lg text-base font-bold text-indigo-100 sm:text-lg">{definition.subtitle}</p>
-            {config.instructions && (
-              <div className="max-w-md rounded-2xl border border-amber-300/40 bg-amber-400/15 px-4 py-2 text-sm font-bold text-amber-100">
-                📝 Nhiệm vụ cô giao: {config.instructions}
-              </div>
-            )}
-            <button type="button" onClick={() => setHasStarted(true)} className="mt-2 min-h-16 min-w-48 rounded-3xl border-4 border-amber-100 bg-gradient-to-b from-amber-300 to-orange-400 px-8 text-2xl font-black text-slate-950 shadow-[0_6px_0_#b45309] cursor-pointer active:scale-95 transition-transform">{hasCheckpoint ? "Continue!" : "Let's play!"}</button>
-            {hasCheckpoint && <button type="button" onClick={() => { handleRestart(); setHasStarted(true); }} className="min-h-12 rounded-2xl px-6 text-base font-bold text-indigo-100 underline underline-offset-4 cursor-pointer">Start over</button>}
-          </div>
         ) : GameComponent && targetVocab ? (
           <GameComponent
             config={config}
@@ -222,7 +203,7 @@ export const GameRunner: React.FC<GameRunnerProps> = ({
             onCorrect={handleCorrect}
             onWrong={handleWrong}
             onReplayAudio={handleReplay}
-            showGhostHint={attempts >= 2}
+            showGhostHint={attempts >= (config.gameId === 'balloon-float' ? 4 : 2)}
           />
         ) : (
           <div className="flex flex-col items-center justify-center gap-3 text-white">

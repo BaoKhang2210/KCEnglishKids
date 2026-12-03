@@ -4,7 +4,7 @@
     "category": "tap_pop",
     "title": "Bubble Pop",
     "subtitle": "Pop the bubble!",
-    "icon": "🫧",
+    "icon": "💥",
     "gesture": "tap",
     "minVocab": 2,
     "supportedWordTypes": [
