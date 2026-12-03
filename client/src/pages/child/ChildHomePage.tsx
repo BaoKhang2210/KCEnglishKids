@@ -383,7 +383,7 @@ export const ChildHomePage: React.FC = () => {
 
       <main className={`flex-1 min-h-0 ${activeTab === 'vocab' ? 'overflow-hidden' : 'overflow-y-auto custom-scrollbar'}`}>
         <div className={activeTab === 'vocab' ? 'flex h-full min-h-0 w-full flex-col px-4 py-3 sm:px-8 lg:px-12' : 'w-full px-4 sm:px-8 lg:px-12 py-4 pb-28 xl:pb-12'}>
-          {activeTab !== 'videos' && activeTab !== 'vocab' && activeTab !== 'diary' && activeTab !== 'history' && (
+          {activeTab === 'path' && (
             <>
               {/* 5-MINUTE DAILY HOME PRACTICE HERO BANNER - CHỈ HIỂN THỊ KHI GIÁO VIÊN ĐÃ DẠY BÀI TRÊN LỚP */}
               {homeReviewSummary?.lessonId ? (
@@ -802,23 +802,11 @@ export const ChildHomePage: React.FC = () => {
                           </p>
                         )}
                       </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            sfx.playPop();
-                            setShowChestShelf(true);
-                          }}
-                          className="bg-gradient-to-r from-amber-300 to-yellow-200 border-2 border-amber-400 px-4 py-2 rounded-2xl flex items-center gap-2 shadow-xs cursor-pointer hover:scale-105 active:scale-95 transition-transform"
-                        >
-                          <span className="text-lg">🎁</span>
-                          <span className="text-base font-black text-amber-950">Kệ Rương Báu</span>
-                        </button>
-                      </div>
                     </div>
 
-                    {/* Badges / Stickers Switcher */}
-                    <div className="grid grid-cols-1 gap-2.5 p-1.5 bg-slate-100 rounded-2xl max-w-3xl sm:grid-cols-3">
+                    {/* Badges / Stickers Switcher + Kệ Rương Báu */}
+                    <div className="flex flex-wrap items-center gap-3">
+                      <div className="grid grid-cols-1 gap-2.5 p-1.5 bg-slate-100 rounded-2xl max-w-3xl flex-1 min-w-[280px] sm:grid-cols-3">
                       <button
                         type="button"
                         onClick={() => {
@@ -847,8 +835,20 @@ export const ChildHomePage: React.FC = () => {
                         <Gift className="w-4 h-4 text-rose-500" />
                         <span>Sticker ({unlockedStickers.length}/{ALL_STICKERS.length})</span>
                       </button>
-                      <button type="button" onClick={() => { sfx.playPop(); setRewardTab('stars'); }} aria-pressed={rewardTab === 'stars'} className={`min-h-12 rounded-xl px-3 py-2.5 font-black text-xs sm:text-sm flex items-center justify-center gap-2 ${rewardTab === 'stars' ? 'bg-white text-amber-900 shadow-sm ring-2 ring-amber-300' : 'text-slate-500 hover:text-slate-800'}`}>
-                        <Star className="h-4 w-4 text-amber-500" />Sao ({ledger ? totalStars : rewardsLoading ? '…' : '!'})
+                        <button type="button" onClick={() => { sfx.playPop(); setRewardTab('stars'); }} aria-pressed={rewardTab === 'stars'} className={`min-h-12 rounded-xl px-3 py-2.5 font-black text-xs sm:text-sm flex items-center justify-center gap-2 ${rewardTab === 'stars' ? 'bg-white text-amber-900 shadow-sm ring-2 ring-amber-300' : 'text-slate-500 hover:text-slate-800'}`}>
+                          <Star className="h-4 w-4 text-amber-500" />Sao ({ledger ? totalStars : rewardsLoading ? '…' : '!'})
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sfx.playPop();
+                          setShowChestShelf(true);
+                        }}
+                        className="bg-gradient-to-r from-amber-300 to-yellow-200 border-2 border-amber-400 px-4 py-3 rounded-2xl flex items-center gap-2 shadow-xs cursor-pointer hover:scale-105 active:scale-95 transition-transform shrink-0"
+                      >
+                        <span className="text-lg">🎁</span>
+                        <span className="text-sm sm:text-base font-black text-amber-950">Kệ Rương Báu</span>
                       </button>
                     </div>
 
