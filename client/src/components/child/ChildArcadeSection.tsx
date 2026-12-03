@@ -5,6 +5,7 @@ import { api } from '../../services/api';
 import { GameRunner } from '../../games/core/GameRunner';
 import { GAME_REGISTRY, getAvailableLessonGames } from '../../games/registry';
 import { getWordType, shuffleArray } from '../../games/core/targetSelector';
+import { vocabularyMeaning } from '../../utils/vocabularySemantics';
 import type { GameId } from '../../games/core/types';
 import type { AgeGroupCode, Vocabulary } from '../../types';
 import { KokoMascot } from './KokoMascot';
@@ -33,6 +34,7 @@ export function ChildArcadeSection({ journeyLessons = [], onNavigateTab }: Props
   const [gameId, setGameId] = useState<GameId | null>(null);
   const [choosingGame, setChoosingGame] = useState<GameId | null>(null);
   const [gameWords, setGameWords] = useState<Vocabulary[] | null>(null);
+  const [gameRunToken, setGameRunToken] = useState('');
   const [lessonUnitFilter, setLessonUnitFilter] = useState('all');
   const [lessonSearch, setLessonSearch] = useState('');
   const [error, setError] = useState('');
@@ -87,16 +89,25 @@ export function ChildArcadeSection({ journeyLessons = [], onNavigateTab }: Props
       return matchesUnit && (!query || haystack.includes(query));
     });
   }, [library, lessonSearch, lessonUnitFilter, journeyLessonById]);
-  const startBalloonForLesson = (lesson: ArcadeLibrary['lessons'][number]) => {
-    const balloon = GAME_REGISTRY['balloon-float'];
-    const eligible = (library?.vocabulary || []).filter(word => lesson.wordIds.includes(word._id) && Boolean(word.imageUrl) && balloon.supportedWordTypes.includes(getWordType(word)));
-    if (!eligible.length) return;
-    const selectedWords = shuffleArray(eligible).slice(0, 5);
+  const startGameForLesson = (lesson: ArcadeLibrary['lessons'][number], selectedGameId: GameId) => {
+    const selectedGame = GAME_REGISTRY[selectedGameId];
+    const lessonWords = (library?.vocabulary || [])
+      .filter(word => lesson.wordIds.includes(word._id) &&
+        selectedGame.supportedWordTypes.includes(getWordType(word)) &&
+        (!selectedGame.requiresImage || Boolean(word.imageUrl)));
+    const eligible = selectedGameId === 'mystery-boxes'
+      ? lessonWords
+      : [...new Map(lessonWords.map(word => [vocabularyMeaning(word), word])).values()];
+    if (eligible.length < selectedGame.minVocab) return;
+    const selectedWords = selectedGameId === 'mystery-boxes'
+      ? shuffleArray(eligible)
+      : shuffleArray(eligible).slice(0, 5);
     setLessonId(lesson._id);
+    setGameRunToken(`${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
     setGameWords(selectedWords);
     setChoosingGame(null);
     setDone(false);
-    setGameId('balloon-float');
+    setGameId(selectedGameId);
   };
   return <section className="space-y-5">
     <header className="rounded-3xl border border-teal-100 bg-white p-5 sm:p-7 flex flex-wrap items-center justify-between gap-4">
@@ -123,13 +134,14 @@ export function ChildArcadeSection({ journeyLessons = [], onNavigateTab }: Props
               key={game.id}
               onClick={() => {
                 setDone(false);
-                if (game.id === 'balloon-float') {
+                if (game.id === 'balloon-float' || game.id === 'memory-match' || game.id === 'picture-builder' || game.id === 'mystery-boxes') {
                   const latestUnit = lessonUnits[lessonUnits.length - 1];
                   setLessonUnitFilter(latestUnit?.id || 'all');
                   setLessonSearch('');
                   setChoosingGame(game.id);
                   return;
                 }
+                setGameRunToken(`${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
                 setGameWords(null);
                 setGameId(game.id);
               }}
@@ -160,8 +172,8 @@ export function ChildArcadeSection({ journeyLessons = [], onNavigateTab }: Props
         <header className="relative overflow-hidden bg-gradient-to-br from-amber-300 via-orange-200 to-rose-200 px-5 py-5 sm:px-7 sm:py-6">
           <span className="pointer-events-none absolute -right-5 -top-9 text-8xl opacity-15" aria-hidden>🎈</span>
           <div className="relative flex items-center gap-4 pr-12">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-white/80 bg-white/80 text-4xl shadow-sm sm:h-16 sm:w-16" aria-hidden>🎈</span>
-            <div><h3 id="arcade-lesson-title" className="text-xl font-black leading-tight text-slate-900 sm:text-2xl">Chọn bài bé đã hoàn thành</h3><p className="mt-1.5 text-sm font-bold text-slate-700 sm:text-base">Chọn một bài để bóng bay dùng tối đa 5 từ vựng của bài đó.</p></div>
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-white/80 bg-white/80 text-4xl shadow-sm sm:h-16 sm:w-16" aria-hidden>{GAME_REGISTRY[choosingGame].icon}</span>
+            <div><h3 id="arcade-lesson-title" className="text-xl font-black leading-tight text-slate-900 sm:text-2xl">Chọn bài bé đã hoàn thành</h3><p className="mt-1.5 text-sm font-bold text-slate-700 sm:text-base">{choosingGame === 'mystery-boxes' ? 'Chọn một bài để Mystery Boxes dùng tất cả từ vựng phù hợp của bài đó.' : `Chọn một bài để ${GAME_REGISTRY[choosingGame].title} dùng tối đa 5 từ vựng của bài đó.`}</p></div>
           </div>
           <button type="button" aria-label="Đóng" className="absolute right-4 top-4 flex min-h-11 min-w-11 items-center justify-center rounded-2xl border-2 border-white/80 bg-white/80 text-2xl font-black text-slate-700 shadow-sm transition hover:rotate-3 hover:bg-white" onClick={() => setChoosingGame(null)}>×</button>
         </header>
@@ -174,18 +186,24 @@ export function ChildArcadeSection({ journeyLessons = [], onNavigateTab }: Props
           </div></div>
           <p className="rounded-xl bg-sky-50 px-3 py-2 text-sm font-black text-sky-900" aria-live="polite">📘 {filteredLessonChoices.length} / {library.lessons.length} bài đã hoàn thành</p>
           {filteredLessonChoices.length ? <div className="grid grid-cols-1 gap-3 px-1 py-1 min-[520px]:grid-cols-2">{filteredLessonChoices.map(lesson => {
-            const wordCount = (library?.vocabulary || []).filter(word => lesson.wordIds.includes(word._id) && Boolean(word.imageUrl) && GAME_REGISTRY['balloon-float'].supportedWordTypes.includes(getWordType(word))).length;
+            const selectedGame = GAME_REGISTRY[choosingGame];
+            const eligibleWords = (library?.vocabulary || [])
+              .filter(word => lesson.wordIds.includes(word._id) &&
+                selectedGame.supportedWordTypes.includes(getWordType(word)) &&
+                (!selectedGame.requiresImage || Boolean(word.imageUrl)));
+            const wordCount = choosingGame === 'mystery-boxes'
+              ? eligibleWords.length
+              : new Set(eligibleWords.map(vocabularyMeaning)).size;
             const journeyLesson = journeyLessonById.get(lesson._id);
             const lessonNumber = journeyLesson?.lessonNumber || lesson.lessonNumber || library.lessons.filter(item => item.unitId === lesson.unitId).findIndex(item => item._id === lesson._id) + 1;
             const englishTitle = journeyLesson?.title || lesson.title;
             const vietnameseTitle = journeyLesson?.vietnameseTitle || lesson.vietnameseTitle;
-            const vocabularyCount = lesson.vocabularyCount ?? lesson.wordIds.length;
-            return <button key={lesson._id} type="button" disabled={!wordCount} onClick={() => startBalloonForLesson(lesson)} className="group flex min-h-24 w-full items-center justify-between gap-3 rounded-3xl border-2 border-amber-200 bg-white p-3.5 text-left shadow-[0_3px_0_#fde68a] transition-colors transition-shadow hover:border-amber-400 hover:bg-amber-50 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 sm:p-4"><span className="flex min-w-0 items-start gap-3"><span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-lg font-black text-sky-800">{lessonNumber}</span><span className="min-w-0"><span className="block text-[11px] font-black uppercase tracking-wide text-amber-700">Unit {lesson.unitNumber || '—'} · Lesson {lessonNumber}</span><span className="mt-1 block text-base font-black leading-snug text-slate-900 sm:text-lg">{englishTitle}</span>{vietnameseTitle && <span className="mt-0.5 block text-sm font-semibold text-slate-600 sm:text-base">{vietnameseTitle}</span>}</span></span><span className="shrink-0 rounded-2xl border-2 border-teal-100 bg-teal-50 px-2.5 py-2 text-center text-sm font-black text-teal-900 sm:min-w-24 sm:px-3"><span className="block text-lg leading-tight">{vocabularyCount}</span><span className="text-[11px]">từ vựng</span></span></button>;
+            return <button key={lesson._id} type="button" disabled={wordCount < selectedGame.minVocab} onClick={() => startGameForLesson(lesson, choosingGame)} className="group flex min-h-24 w-full items-center justify-between gap-3 rounded-3xl border-2 border-amber-200 bg-white p-3.5 text-left shadow-[0_3px_0_#fde68a] transition-colors transition-shadow hover:border-amber-400 hover:bg-amber-50 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 sm:p-4"><span className="flex min-w-0 items-start gap-3"><span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-lg font-black text-sky-800">{lessonNumber}</span><span className="min-w-0"><span className="block text-[11px] font-black uppercase tracking-wide text-amber-700">Unit {lesson.unitNumber || '—'} · Lesson {lessonNumber}</span><span className="mt-1 block text-base font-black leading-snug text-slate-900 sm:text-lg">{englishTitle}</span>{vietnameseTitle && <span className="mt-0.5 block text-sm font-semibold text-slate-600 sm:text-base">{vietnameseTitle}</span>}</span></span><span className="shrink-0 rounded-2xl border-2 border-teal-100 bg-teal-50 px-2.5 py-2 text-center text-sm font-black text-teal-900 sm:min-w-24 sm:px-3"><span className="block text-lg leading-tight">{wordCount}</span><span className="text-[11px]">từ vựng</span></span></button>;
           })}</div> : <p className="rounded-2xl bg-slate-50 p-5 text-center font-bold text-slate-600">Không tìm thấy bài phù hợp. Bé thử đổi Unit hoặc từ khóa nhé.</p>}
-        </div> : <div className="rounded-3xl border-2 border-amber-200 bg-gradient-to-b from-amber-50 to-white p-6 text-center"><span className="text-5xl" aria-hidden>🌱</span><p className="mt-3 text-lg font-black text-slate-900">Bé cần hoàn thành một bài học trước nhé!</p><p className="mt-2 text-slate-600">Hoàn thành bài đầu tiên để mở khóa trò chơi bóng bay.</p><button type="button" className="mt-4 min-h-12 rounded-2xl bg-teal-700 px-5 font-black text-white shadow-[0_4px_0_#115e59] transition active:translate-y-0.5" onClick={() => { setChoosingGame(null); onNavigateTab?.('path'); }}>🗺️ Về hành trình</button></div>}
+        </div> : <div className="rounded-3xl border-2 border-amber-200 bg-gradient-to-b from-amber-50 to-white p-6 text-center"><span className="text-5xl" aria-hidden>🌱</span><p className="mt-3 text-lg font-black text-slate-900">Bé cần hoàn thành một bài học trước nhé!</p><p className="mt-2 text-slate-600">Hoàn thành bài đầu tiên để mở khóa {GAME_REGISTRY[choosingGame].title}.</p><button type="button" className="mt-4 min-h-12 rounded-2xl bg-teal-700 px-5 font-black text-white shadow-[0_4px_0_#115e59] transition active:translate-y-0.5" onClick={() => { setChoosingGame(null); onNavigateTab?.('path'); }}>🗺️ Về hành trình</button></div>}
         </div>
       </section>
     </div>}
-    {gameId && library && <GameRunner key={childId+lessonId+gameId} allowedGameIds={[gameId]} config={{ unitId:'arcade', lessonId:'arcade-'+(lessonId||'all'), gameId, targetOrder: gameWords?.map(word => word._id), vocabularyList:gameWords || words, ageGroup:library.ageGroupCode, childId }} onExit={()=>{ setGameId(null); setGameWords(null); }} onGameComplete={()=>setDone(true)} onNextGame={next=>setGameId(next as GameId)}/>}
+    {gameId && library && <GameRunner key={childId+lessonId+gameId+gameRunToken} allowedGameIds={[gameId]} config={{ unitId:'arcade', lessonId:'arcade-'+(lessonId||'all')+'-'+gameRunToken, gameId, targetOrder: gameWords?.map(word => word._id), vocabularyList:gameWords || words, ageGroup:library.ageGroupCode, childId }} onExit={()=>{ setGameId(null); setGameWords(null); }} onGameComplete={()=>setDone(true)} onNextGame={next=>setGameId(next as GameId)}/>}
   </section>;
 }

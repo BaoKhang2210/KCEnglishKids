@@ -1,6 +1,7 @@
 import { useReducer, useEffect, useMemo, useRef, useState } from 'react';
 import type { GameSessionState, GameCheckpoint, GameConfig, GameDefinition } from './types';
 import { buildTargetSequence, getWordType, isTransparentImage } from './targetSelector';
+import { vocabularyMeaning } from '../../utils/vocabularySemantics';
 
 type GameSessionAction =
   | { type: 'START_PLAYING' }
@@ -84,12 +85,16 @@ export function gameSessionReducer(state: GameSessionState, action: GameSessionA
 }
 
 export function useGameSession(config: GameConfig, definition: GameDefinition) {
-  const targetCount = definition.targetCountByAge[config.ageGroup] || 4;
   const eligibleVocabulary = useMemo(() => config.vocabularyList.filter(v =>
     definition.supportedWordTypes.includes(getWordType(v)) &&
     (!definition.requiresImage || Boolean(v.imageUrl)) &&
     (!definition.requiresTransparentImage || isTransparentImage(v))
   ), [config.vocabularyList, definition]);
+  // Memory Match creates two cards per distinct, playable lesson word. Keep
+  // progress in sync with that board when a lesson contains only 3–4 words.
+  const targetCount = config.gameId === 'memory-match'
+    ? Math.min(5, new Set(eligibleVocabulary.map(vocabularyMeaning)).size)
+    : definition.targetCountByAge[config.ageGroup] || 4;
   const [initialTargets] = useState(() =>
     config.targetOrder || buildTargetSequence(eligibleVocabulary, targetCount, definition.supportedWordTypes)
   );

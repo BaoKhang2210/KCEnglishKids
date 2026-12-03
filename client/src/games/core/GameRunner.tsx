@@ -9,6 +9,7 @@ import { playInstruction, playPraiseAudio, playEncouragementAudio } from './audi
 import { getWordType, isTransparentImage, pickDistractors, shuffleArray } from './targetSelector';
 import { vocabStatsService } from '../../services/vocabStatsService';
 import type { Vocabulary } from '../../types';
+import { vocabularyMeaning } from '../../utils/vocabularySemantics';
 import { KokoMascot } from '../../components/child/KokoMascot';
 import { useManagedTimeout } from '../shared/useManagedTimeout';
 import { GameIcon } from '../hub/GameIcon';
@@ -58,7 +59,25 @@ export const GameRunner: React.FC<GameRunnerProps> = ({
     };
   }, [definition]);
 
-  const optionCount = config.ageGroup === '3-4' ? 2 : config.ageGroup === '4-5' ? 3 : 4;
+  const compatibleVocabCount = config.gameId === 'memory-match'
+    ? new Set(config.vocabularyList
+      .filter(vocab => definition.supportedWordTypes.includes(getWordType(vocab)) &&
+        (!definition.requiresImage || Boolean(vocab.imageUrl)) &&
+        (!definition.requiresTransparentImage || isTransparentImage(vocab)))
+      .map(vocabularyMeaning)).size
+    : 0;
+  const peekVocabCount = config.gameId === 'peek-a-boo'
+    ? new Set([...config.vocabularyList, ...(config.distractorPool || [])]
+      .filter(vocab => definition.supportedWordTypes.includes(getWordType(vocab)) &&
+        (!definition.requiresImage || Boolean(vocab.imageUrl)) &&
+        (!definition.requiresTransparentImage || isTransparentImage(vocab)))
+      .map(vocabularyMeaning)).size
+    : 0;
+  const optionCount = config.gameId === 'memory-match'
+    ? Math.min(5, compatibleVocabCount)
+    : config.gameId === 'peek-a-boo'
+      ? Math.min(5, peekVocabCount)
+      : config.ageGroup === '3-4' ? 2 : config.ageGroup === '4-5' ? 3 : 4;
   const options = useMemo(() => {
     if (!targetVocab) return [];
     const compatible = (vocab: Vocabulary) =>
@@ -67,6 +86,16 @@ export const GameRunner: React.FC<GameRunnerProps> = ({
       (!definition.requiresTransparentImage || isTransparentImage(vocab));
     const lessonOptions = config.vocabularyList.filter(compatible);
     const unitOptions = (config.distractorPool || []).filter(compatible);
+    if (config.gameId === 'peek-a-boo') {
+      const targetMeaning = vocabularyMeaning(targetVocab);
+      const peekDistractors = [...new Map([...lessonOptions, ...unitOptions]
+        .filter(word => word._id !== targetVocab._id && vocabularyMeaning(word) !== targetMeaning)
+        .map(word => [vocabularyMeaning(word), word])).values()];
+      return shuffleArray([
+        targetVocab,
+        ...shuffleArray(peekDistractors).slice(0, Math.max(0, optionCount - 1)),
+      ]);
+    }
     const distractors = pickDistractors(
       targetVocab._id,
       lessonOptions,
@@ -80,32 +109,36 @@ export const GameRunner: React.FC<GameRunnerProps> = ({
     || (definition.category === 'tap_pop' ? 'pop_the' : 'touch_the');
 
   useEffect(() => {
-    if (state.status === 'playing' && targetVocab) {
+    if (config.gameId !== 'memory-match' && state.status === 'playing' && targetVocab) {
       void playInstruction(phrase, targetVocab.english, targetVocab.audioUrl);
     }
-  }, [state.status, state.targetIndex, targetVocab, phrase]);
+  }, [config.gameId, state.status, state.targetIndex, targetVocab, phrase]);
 
-  const handleCorrect = useCallback(() => {
+  const handleCorrect = useCallback((matchedWordId?: string) => {
     if (!targetVocab || state.status !== 'playing' || currentRound.current !== state.targetIndex || completedTargetRef.current === state.targetIndex) return;
     completedTargetRef.current = state.targetIndex;
     playPraiseAudio();
+    const completedVocab = matchedWordId
+      ? config.vocabularyList.find(word => word._id === matchedWordId) || targetVocab
+      : targetVocab;
     if (config.childId && !config.preview) {
-      vocabStatsService.recordAttempt(config.childId, targetVocab._id, {
+      vocabStatsService.recordAttempt(config.childId, completedVocab._id, {
         type: 'FS',
         ok: true,
         isFirstTry: attempts === 0 && !isAssisted,
         usedHint: isAssisted || attempts >= 2,
-        vocab: targetVocab,
+        vocab: completedVocab,
       });
     }
     dispatch({ type: 'TARGET_COMPLETED', wordId: targetVocab._id });
-  }, [targetVocab, state.status, state.targetIndex, attempts, isAssisted, config.childId, config.preview, dispatch]);
+  }, [targetVocab, state.status, state.targetIndex, attempts, isAssisted, config.childId, config.preview, config.vocabularyList, dispatch]);
 
   const handleWrong = useCallback((chosenVocabId?: string) => {
     if (!targetVocab || state.status !== 'playing' || currentRound.current !== state.targetIndex || completedTargetRef.current === state.targetIndex) return;
     const nextAttemptCount = attempts + 1;
-    const hintAfterWrongAttempts = config.gameId === 'balloon-float' ? 4 : 2;
-    const autoAssistAfterWrongAttempts = config.gameId === 'balloon-float' ? 4 : 3;
+    const usesDelayedHint = config.gameId === 'balloon-float' || config.gameId === 'memory-match' || config.gameId === 'peek-a-boo';
+    const hintAfterWrongAttempts = config.gameId === 'peek-a-boo' ? 3 : usesDelayedHint ? 4 : 2;
+    const autoAssistAfterWrongAttempts = config.gameId === 'peek-a-boo' ? Number.POSITIVE_INFINITY : usesDelayedHint ? 4 : 3;
     dispatch({ type: 'RECORD_ATTEMPT', wordId: targetVocab._id, wrongVocabId: chosenVocabId });
     if (config.childId && !config.preview) {
       vocabStatsService.recordAttempt(config.childId, targetVocab._id, {
@@ -117,7 +150,9 @@ export const GameRunner: React.FC<GameRunnerProps> = ({
       });
     }
 
-    if (nextAttemptCount >= autoAssistAfterWrongAttempts) {
+    if (config.gameId === 'picture-builder') {
+      playEncouragementAudio();
+    } else if (nextAttemptCount >= autoAssistAfterWrongAttempts) {
       dispatch({ type: 'SET_ASSISTED', wordId: targetVocab._id });
       scheduleTimeout(() => {
         handleCorrect();
@@ -203,7 +238,7 @@ export const GameRunner: React.FC<GameRunnerProps> = ({
             onCorrect={handleCorrect}
             onWrong={handleWrong}
             onReplayAudio={handleReplay}
-            showGhostHint={attempts >= (config.gameId === 'balloon-float' ? 4 : 2)}
+            showGhostHint={attempts >= (config.gameId === 'balloon-float' || config.gameId === 'memory-match' ? 4 : 2)}
           />
         ) : (
           <div className="flex flex-col items-center justify-center gap-3 text-white">

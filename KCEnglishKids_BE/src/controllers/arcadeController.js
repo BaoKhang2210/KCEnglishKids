@@ -34,12 +34,15 @@ exports.library = async (req, res, next) => {
       lessonCountsByUnit.set(unitId, lessonNumber);
       if (!explored.has(String(lesson._id))) continue;
       const activeVocabulary = (lesson.vocabularyItems || []).filter(word => word && word.status === 'ACTIVE');
-      const learned = activeVocabulary.filter(word => word.imageUrl);
+      // Keep every active word from a completed lesson in the arcade library.
+      // Individual games apply their own image/type requirements; Mystery Boxes
+      // can show a text-and-star fallback when a word has no illustration.
+      const lessonVocabulary = activeVocabulary;
       const canonicalLesson = canonicalLessons.get(lesson.key);
       const englishTitle = hasVietnameseDiacritics(lesson.title) && canonicalLesson
         ? canonicalLesson.title
         : lesson.title;
-      for (const word of learned) words.set(String(word._id), { ...word, masteryLevel: practiced.get(String(word._id)) ?? 0 });
+      for (const word of lessonVocabulary) words.set(String(word._id), { ...word, masteryLevel: practiced.get(String(word._id)) ?? 0 });
       groups.push({
         _id: lesson._id,
         title: englishTitle,
@@ -50,7 +53,7 @@ exports.library = async (req, res, next) => {
         unitVietnameseTitle: lesson.topic?.vietnameseName || '',
         lessonNumber,
         vocabularyCount: activeVocabulary.length,
-        wordIds: learned.map(word => String(word._id))
+        wordIds: lessonVocabulary.map(word => String(word._id))
       });
     }
     const vocabulary = [...words.values()];

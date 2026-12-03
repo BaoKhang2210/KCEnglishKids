@@ -118,7 +118,7 @@
     "subtitle": "Flip and match pairs!",
     "icon": "🃏",
     "gesture": "tap",
-    "minVocab": 4,
+    "minVocab": 3,
     "supportedWordTypes": [
       "noun",
       "verb",
@@ -207,16 +207,17 @@
     "minVocab": 4,
     "supportedWordTypes": [
       "noun",
+      "verb",
       "number",
-      "color"
+      "color",
+      "adjective"
     ],
     "instructionPhrase": "find_the",
     "targetCountByAge": {
       "3-4": 4,
       "4-5": 5,
       "5-6": 6
-    },
-    "requiresImage": true
+    }
   },
   {
     "id": "picture-builder",
@@ -225,9 +226,13 @@
     "subtitle": "Put the puzzle together!",
     "icon": "🧩",
     "gesture": "drag",
-    "minVocab": 4,
+    "minVocab": 3,
     "supportedWordTypes": [
-      "noun"
+      "noun",
+      "verb",
+      "number",
+      "color",
+      "adjective"
     ],
     "requiresImage": true,
     "instructionPhrase": "look_at_this",

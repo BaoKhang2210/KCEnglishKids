@@ -75,7 +75,7 @@ export interface GameComponentProps {
   options: Vocabulary[];
   attemptCount: number;
   isAssisted: boolean;
-  onCorrect: () => void;
+  onCorrect: (matchedWordId?: string) => void;
   onWrong: (chosenVocabId?: string) => void;
   onReplayAudio: () => void;
   showGhostHint?: boolean;
