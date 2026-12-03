@@ -454,39 +454,6 @@ export const ChildHomePage: React.FC = () => {
               <ChildRecognitions streakDays={streakData?.streak} />
             </>
           )}
-          {/* COMPACT BANNER */}
-          {activeTab !== 'vocab' && activeTab !== 'videos' && activeTab !== 'diary' && activeTab !== 'history' && <section className="relative mb-4 rounded-2xl bg-sky-700 px-5 py-5 text-white shadow-md overflow-hidden">
-            <img src="/images/scenes/learning-garden-v1.png" alt="" className="absolute inset-0 w-full h-full object-cover object-[center_62%]" />
-            <div className="absolute inset-0 bg-gradient-to-r from-teal-950/85 via-teal-950/55 to-teal-950/15" />
-            <div className="relative z-10 flex items-center justify-between gap-4 flex-wrap">
-              <div className="flex items-center gap-3">
-                <div className="flex-shrink-0">
-                  <KokoMascot state="waving" size="sm" interactive={false} />
-                </div>
-                <div>
-                  <h1 className="text-lg sm:text-xl font-black tracking-tight leading-tight">
-                    Chào bé {user?.name || 'yêu'}! Cùng học nào ✨
-                  </h1>
-                  <p className="text-amber-100 font-bold text-xs">{getBookBadgeText(ageCode)}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <div className="bg-amber-950/20 backdrop-blur-md px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 border border-white/25">
-                  <Star className="w-4 h-4 text-yellow-300 fill-yellow-300" />
-                  <span>{ledger ? `${totalStars} Sao` : rewardsLoading ? 'Đang tải sao…' : '— Sao'}</span>
-                </div>
-                <div className="bg-amber-950/20 backdrop-blur-md px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 border border-white/25">
-                  <Check className="w-4 h-4 text-emerald-300 stroke-[3]" />
-                  <span>{completedLessons} Lesson</span>
-                </div>
-                {dueWordCount > 0 && <button type="button" onClick={() => navigate('/?tab=vocab&review=1')} aria-label={`Ôn nhanh ${dueWordCount} từ đến hạn`} className="bg-sky-950/30 backdrop-blur-md px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 border border-white/25 active:scale-95">
-                  <Droplets className="w-4 h-4 text-sky-200" />
-                  <span>{dueWordCount} từ cần ôn</span>
-                </button>}
-              </div>
-            </div>
-          </section>}
-
           {loading ? (
             <div className="flex flex-col items-center justify-center py-24 gap-4">
               <div className="h-14 w-14 animate-spin rounded-full border-4 border-amber-400 border-t-transparent" />

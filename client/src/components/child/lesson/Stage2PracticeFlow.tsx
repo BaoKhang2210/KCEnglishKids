@@ -1227,6 +1227,7 @@ export const Stage2PracticeFlow: React.FC<Stage2PracticeFlowProps> = ({
     setShowSavedSummary(false);
     setCurrentIdx(0);
     setQuestionOverride(plan.questions);
+    setRoundTransition(null);
     setRequeuedWordIds(new Set());
     setWrongCount(0);
     setSelectedId(null);
@@ -1361,6 +1362,7 @@ export const Stage2PracticeFlow: React.FC<Stage2PracticeFlowProps> = ({
     }
     setCurrentIdx(0);
     setQuestionOverride(plan.questions);
+    setRoundTransition(null);
     setRequeuedWordIds(new Set());
     setWrongCount(0);
     setTotalWrongAttempts(0);
