@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Star, RotateCcw, Home, ArrowRight } from 'lucide-react';
+import { RotateCcw, Home, ArrowRight } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import type { Vocabulary } from '../../types';
 import { sfx } from '../../utils/audio';
@@ -7,7 +7,6 @@ import { StoryBackdrop } from '../../components/StoryScene';
 import { playPraiseAudio } from '../core/audioPhrases';
 
 interface GameCompleteScreenProps {
-  stars: number;
   practicedWords: Vocabulary[];
   onPlayAgain: () => void;
   onHome: () => void;
@@ -15,7 +14,6 @@ interface GameCompleteScreenProps {
 }
 
 export const GameCompleteScreen: React.FC<GameCompleteScreenProps> = ({
-  stars,
   practicedWords,
   onPlayAgain,
   onHome,
@@ -39,33 +37,24 @@ export const GameCompleteScreen: React.FC<GameCompleteScreenProps> = ({
       <StoryBackdrop scene="celebration"/>
       {/* Top: Mascot & Celebration */}
       <div className="story-completion-heading flex flex-col items-center gap-1.5 mt-2">
-        <h2 className="text-2xl sm:text-3xl font-black text-white drop-shadow-md">
+        <h2 className="text-3xl sm:text-4xl font-black text-white drop-shadow-md">
           Great Job! 🎉
         </h2>
-        <div className="flex items-center gap-1.5 mt-1">
-          {Array.from({ length: Math.min(stars, 6) }).map((_, i) => (
-            <Star
-              key={i}
-              className="w-7 h-7 sm:w-8 sm:h-8 text-amber-400 fill-amber-400 animate-soft-bounce"
-              style={{ animationDelay: `${i * 150}ms` }}
-            />
-          ))}
-        </div>
       </div>
 
       {/* Middle: Practiced Words Grid */}
       <div className="story-completion-words w-full backdrop-blur-md my-2">
-        <p className="text-xs sm:text-sm font-bold text-white mb-2">Words you practiced:</p>
-        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 max-h-[30vh] overflow-hidden">
+        <p className="text-base sm:text-lg font-black text-white mb-3">Words you practiced:</p>
+        <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 max-h-[40vh] overflow-y-auto px-2 py-1">
           {practicedWords.map((v) => (
             <div
               key={v._id}
-              className="story-practiced-word flex items-center gap-2 px-3 py-1.5 rounded-2xl shadow-xs"
+              className="story-practiced-word flex items-center gap-3 px-5 py-3 rounded-2xl shadow-xs"
             >
               {v.imageUrl && (
-                <img src={v.imageUrl} alt={v.english} className="w-7 h-7 object-contain rounded-lg" />
+                <img src={v.imageUrl} alt={v.english} className="w-10 h-10 sm:w-12 sm:h-12 object-contain rounded-lg" />
               )}
-              <span className="text-xs sm:text-sm font-black capitalize">{v.english}</span>
+              <span className="text-base sm:text-lg font-black capitalize">{v.english}</span>
             </div>
           ))}
         </div>

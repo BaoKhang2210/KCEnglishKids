@@ -100,7 +100,7 @@ export const BalloonFloatGame: React.FC<GameComponentProps> = ({
       />
 
       {balloons.map((b) => {
-        const glow = (attemptCount >= 2 || isAssisted) && b.isTarget && !b.popped;
+        const glow = (attemptCount >= 4 || isAssisted) && b.isTarget && !b.popped;
         return (
           <button
             key={b.id}
@@ -116,7 +116,7 @@ export const BalloonFloatGame: React.FC<GameComponentProps> = ({
               transform: b.popped ? 'scale(1.3)' : undefined,
               transition: 'opacity 250ms ease, transform 250ms ease',
             }}
-            className={`absolute w-[clamp(96px,18vmin,144px)] h-[clamp(132px,25vmin,194px)] flex flex-col items-center cursor-pointer stage3-balloon-rise ${
+            className={`absolute w-[clamp(100px,16vw,184px)] h-[clamp(140px,23vw,236px)] flex flex-col items-center cursor-pointer stage3-balloon-rise ${
               b.wobbling ? 'animate-gentle-wobble' : ''
             }`}
           >
@@ -127,10 +127,10 @@ export const BalloonFloatGame: React.FC<GameComponentProps> = ({
               }`}
             >
               <div className="absolute top-2.5 left-3.5 w-4 h-7 rounded-full bg-white/40 rotate-[-25deg] pointer-events-none" />
-              <div className="w-[68%] h-[68%] rounded-full bg-white/90 p-1.5 flex items-center justify-center shadow-inner">
+              <div className="w-[76%] h-[76%] rounded-full bg-white/95 p-1.5 flex items-center justify-center shadow-inner">
                 <VocabImage vocab={b.vocab} className="w-full h-full object-contain" />
               </div>
-              <span className="mt-0.5 text-[11px] font-black text-white drop-shadow capitalize truncate max-w-[90%]">
+              <span className="mt-1 text-xs sm:text-sm font-black text-white drop-shadow-md capitalize truncate max-w-[92%]">
                 {b.vocab.english}
               </span>
             </div>

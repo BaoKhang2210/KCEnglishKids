@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { ArrowLeft, Star, Volume2 } from 'lucide-react';
+import { ArrowLeft, Star } from 'lucide-react';
 import { sfx } from '../../utils/audio';
 
 interface GameFullscreenShellProps {
@@ -8,8 +8,9 @@ interface GameFullscreenShellProps {
   currentIndex: number;
   totalTargets: number;
   stars: number;
+  showProgress?: boolean;
+  showStars?: boolean;
   onBack: () => void;
-  onReplayAudio?: () => void;
   children: React.ReactNode;
 }
 
@@ -23,12 +24,15 @@ export const GameFullscreenShell: React.FC<GameFullscreenShellProps> = ({
   currentIndex,
   totalTargets,
   stars,
+  showProgress = true,
+  showStars = true,
   onBack,
-  onReplayAudio,
   children,
 }) => {
   const onBackRef = useRef(onBack);
   onBackRef.current = onBack;
+  const visibleProgress = totalTargets > 0 ? Math.min(currentIndex, totalTargets) : 0;
+  const progressPercent = totalTargets > 0 ? (visibleProgress / totalTargets) * 100 : 0;
 
   const handleBack = () => {
     sfx.playPop();
@@ -73,15 +77,18 @@ export const GameFullscreenShell: React.FC<GameFullscreenShellProps> = ({
           <h2 className="text-sm sm:text-base font-black text-white tracking-wide truncate">{title}</h2>
         </div>
 
-        {/* Right: Progress dots + Stars */}
+        {/* Right: Child-friendly vocabulary progress and current stars */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <span className="text-xs font-black text-indigo-200 bg-indigo-950/80 px-2.5 py-1 rounded-full border border-indigo-400/40">
-            {Math.min(currentIndex + 1, totalTargets)} / {totalTargets}
-          </span>
-          <div className="flex items-center gap-1 bg-amber-500/20 px-2.5 py-1 rounded-full border border-amber-400/50">
+          {showProgress && <div className="flex min-w-[100px] items-center gap-2 rounded-full border border-white/20 bg-white/10 px-2.5 py-1.5 sm:min-w-[148px] sm:gap-3 sm:px-3">
+            <span className="shrink-0 text-xs font-black text-white">{visibleProgress}/{totalTargets}</span>
+            <span className="h-3 flex-1 overflow-hidden rounded-full bg-slate-950/70 shadow-inner sm:h-4" role="progressbar" aria-label="Tiến trình từ vựng" aria-valuemin={0} aria-valuemax={totalTargets} aria-valuenow={visibleProgress}>
+              <span className="block h-full rounded-full bg-gradient-to-r from-lime-300 via-emerald-300 to-teal-300 shadow-[0_0_8px_rgba(110,231,183,0.7)] transition-[width] duration-500 ease-out" style={{ width: `${progressPercent}%` }} />
+            </span>
+          </div>}
+          {showStars && <div className="flex items-center gap-1 bg-amber-500/20 px-2.5 py-1 rounded-full border border-amber-400/50">
             <Star className="w-4 h-4 text-amber-300 fill-amber-300" />
             <span className="text-xs font-black text-amber-200">{stars}</span>
-          </div>
+          </div>}
         </div>
       </header>
 
@@ -92,26 +99,6 @@ export const GameFullscreenShell: React.FC<GameFullscreenShellProps> = ({
         </div>
       </main>
 
-      {/* ── FOOTER BAR (Audio Replay Button) ── */}
-      {onReplayAudio && (
-        <footer
-          style={{ height: '56px', minHeight: '56px' }}
-          className="w-full px-4 flex items-center justify-center shrink-0 z-10 pb-2 pointer-events-none"
-        >
-          <button
-            onClick={() => {
-              sfx.playPop();
-              onReplayAudio();
-            }}
-            type="button"
-            aria-label="Nghe lại phát âm"
-            className="pointer-events-auto min-w-[72px] sm:min-w-[96px] min-h-[48px] h-12 px-4 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-900 font-black flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-all cursor-pointer border-2 border-amber-200"
-          >
-            <Volume2 className="w-6 h-6 stroke-[2.5]" />
-            <span className="text-xs sm:text-sm font-black hidden xs:inline">Nghe lại</span>
-          </button>
-        </footer>
-      )}
     </div>
   );
 };

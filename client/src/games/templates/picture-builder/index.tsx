@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { GameComponentProps } from '../../core/types';
 import { GamePrompt } from '../../shared/GamePrompt';
 import { VocabImage } from '../../shared/VocabImage';
@@ -10,8 +10,6 @@ import { speakText } from '../../core/audioPhrases';
 export const PictureBuilderGame: React.FC<GameComponentProps> = ({
   config,
   targetVocab,
-  attemptCount,
-  isAssisted,
   onCorrect,
   onWrong,
   onReplayAudio,
@@ -28,8 +26,7 @@ export const PictureBuilderGame: React.FC<GameComponentProps> = ({
   const [dragPos, setDragPos] = useState({ x: 0, y: 0 });
   const [peeking, setPeeking] = useState(false);
   const [wobbleSlot, setWobbleSlot] = useState<number | null>(null);
-  const assistedTargetRef = useRef<string | null>(null);
-  const assistTimerRef = useRef<number | undefined>(undefined);
+  const [wrongAttemptsByPiece, setWrongAttemptsByPiece] = useState<Record<number, number>>({});
 
   useEffect(() => {
     const ids = Array.from({ length: pieceCount }, (_, i) => i);
@@ -39,19 +36,8 @@ export const PictureBuilderGame: React.FC<GameComponentProps> = ({
     setDraggingPiece(null);
     setPeeking(false);
     setWobbleSlot(null);
-    assistedTargetRef.current = null;
-    window.clearTimeout(assistTimerRef.current);
+    setWrongAttemptsByPiece({});
   }, [targetVocab._id, pieceCount]);
-
-  useEffect(() => {
-    if (!isAssisted || assistedTargetRef.current === targetVocab._id) return;
-    assistedTargetRef.current = targetVocab._id;
-    const ids = Array.from({ length: pieceCount }, (_, i) => i);
-    setSlots(ids);
-    setOrder([]);
-    assistTimerRef.current = window.setTimeout(onCorrect, 650);
-    return () => window.clearTimeout(assistTimerRef.current);
-  }, [isAssisted, pieceCount, onCorrect, targetVocab._id]);
 
   const placePiece = (pieceId: number, slotIndex: number) => {
     if (slots[slotIndex] !== null) return;
@@ -72,6 +58,31 @@ export const PictureBuilderGame: React.FC<GameComponentProps> = ({
     scheduleTimeout(() => setWobbleSlot(null), 400);
     onWrong();
     setDraggingPiece(null);
+    const nextMissCount = (wrongAttemptsByPiece[pieceId] || 0) + 1;
+    if (nextMissCount >= 3 && order.length > 0) {
+      const assistedPieceId = shuffleArray(order)[0];
+      if (assistedPieceId !== undefined) {
+        const completesPicture = slots.filter(value => value !== null).length === pieceCount - 1;
+        setSlots(previous => {
+          if (previous[assistedPieceId] !== null) return previous;
+          const next = [...previous];
+          next[assistedPieceId] = assistedPieceId;
+          return next;
+        });
+        setOrder(previous => previous.filter(id => id !== assistedPieceId));
+        setSelectedPiece(null);
+        setDraggingPiece(null);
+        if (completesPicture) {
+          void speakText(targetVocab.english, targetVocab.audioUrl);
+          scheduleTimeout(onCorrect, 550);
+        }
+      }
+      // Count misses separately per piece so each remaining piece can earn
+      // its own one-piece assist after three incorrect placements.
+      setWrongAttemptsByPiece(previous => ({ ...previous, [pieceId]: 0 }));
+    } else {
+      setWrongAttemptsByPiece(previous => ({ ...previous, [pieceId]: nextMissCount }));
+    }
   };
 
   const handlePeek = () => {
@@ -125,7 +136,7 @@ export const PictureBuilderGame: React.FC<GameComponentProps> = ({
       <GamePrompt
         text={
           <>
-            Build the <span className="text-amber-300 font-black capitalize">{targetVocab.english}</span> picture! 🧩
+            <span className="whitespace-nowrap">Build the <span className="text-amber-300 font-black capitalize">{targetVocab.english}</span> picture! 🧩</span>
           </>
         }
         subtext={
@@ -151,9 +162,7 @@ export const PictureBuilderGame: React.FC<GameComponentProps> = ({
           className={`relative grid gap-1.5 p-2 w-[min(64vmin,280px)] ${rows === 1 ? 'h-[min(34vmin,150px)]' : 'h-[min(64vmin,280px)]'
             } bg-slate-900/70 border-4 rounded-3xl overflow-hidden shadow-2xl transition-all ${isComplete
               ? 'border-emerald-300 ring-8 ring-emerald-400/40 scale-105'
-              : attemptCount >= 2
-                ? 'border-amber-300 ring-6 ring-amber-300/40'
-                : 'border-white/30'
+              : 'border-white/30'
             }`}
           style={{
             gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
@@ -169,8 +178,6 @@ export const PictureBuilderGame: React.FC<GameComponentProps> = ({
           </div>
 
           {slots.map((value, idx) => {
-            const isTargetSlotForSelected =
-              selectedPiece !== null && (attemptCount >= 1 || isAssisted) && selectedPiece === idx;
             return (
               <button
                 key={idx}
@@ -183,11 +190,9 @@ export const PictureBuilderGame: React.FC<GameComponentProps> = ({
                 }}
                 className={`relative z-10 rounded-xl overflow-hidden border-2 transition-all cursor-pointer flex items-center justify-center ${value !== null
                   ? 'border-emerald-300/70 shadow-inner'
-                  : isTargetSlotForSelected
-                    ? 'border-amber-300 bg-amber-300/20 ring-4 ring-amber-300 animate-pulse'
-                    : selectedPiece !== null
-                      ? 'border-dashed border-amber-200/70 bg-white/10 hover:bg-white/20'
-                      : 'border-dashed border-white/25 bg-slate-950/40'
+                  : selectedPiece !== null
+                    ? 'border-dashed border-amber-200/70 bg-white/10 hover:bg-white/20'
+                    : 'border-dashed border-white/25 bg-slate-950/40'
                   } ${wobbleSlot === idx ? 'animate-gentle-wobble border-rose-400' : ''}`}
               >
                 {value !== null ? (
@@ -223,7 +228,7 @@ export const PictureBuilderGame: React.FC<GameComponentProps> = ({
               }}
               className={`relative w-[clamp(74px,16vmin,105px)] ${rows === 1 ? 'h-[clamp(74px,16vmin,105px)]' : 'h-[clamp(74px,16vmin,105px)]'
                 } rounded-2xl border-3 overflow-hidden shadow-lg cursor-grab transition-transform ${isSelected
-                  ? 'border-amber-300 ring-4 ring-amber-300 -translate-y-2 scale-105'
+                  ? 'border-amber-300 shadow-[0_0_10px_rgba(252,211,77,0.35)] -translate-y-1 scale-[1.03]'
                   : 'border-white/40 hover:scale-105'
                 }`}
             >

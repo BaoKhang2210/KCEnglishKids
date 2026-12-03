@@ -29,8 +29,11 @@ export const MysteryBoxesGame: React.FC<GameComponentProps> = ({
   const [positions, setPositions] = useState<number[]>([0, 1, 2]);
   const [openBoxes, setOpenBoxes] = useState<boolean[]>([true, true, true]);
   const [locked, setLocked] = useState(false);
+  const [pickedBoxIdx, setPickedBoxIdx] = useState<number | null>(null);
+  const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null);
 
   const speedMul = SPEED_OPTIONS[speed].mul;
+  const moveDurationMs = 660 / speedMul;
 
   useEffect(() => {
     const startBox = Math.floor(Math.random() * 3);
@@ -39,9 +42,13 @@ export const MysteryBoxesGame: React.FC<GameComponentProps> = ({
     setPhase('show');
     setOpenBoxes([true, true, true]);
     setLocked(false);
+    setPickedBoxIdx(null);
+    setFeedback(null);
 
     const timers: number[] = [];
     const swapCount = config.ageGroup === '3-4' ? 2 : config.ageGroup === '4-5' ? 3 : 4;
+    const firstAdjacentPair = Math.floor(Math.random() * 2);
+    const swapIntervalMs = 800;
 
     // Sau 1.7s: Đóng nắp bắt đầu tráo rương
     timers.push(
@@ -51,19 +58,21 @@ export const MysteryBoxesGame: React.FC<GameComponentProps> = ({
       }, Math.round(1700 / speedMul))
     );
 
-    // Thực hiện các bước trượt đổi chỗ mượt mà
+    // Swap only neighboring boxes and leave a short settling beat after each move.
     for (let step = 0; step < swapCount; step++) {
       timers.push(
         scheduleTimeout(() => {
           sfx.playPop();
           setPositions((prev) => {
             const next = [...prev];
-            const a = Math.floor(Math.random() * 3);
-            const b = (a + 1 + Math.floor(Math.random() * 2)) % 3;
+            const firstSlot = (firstAdjacentPair + step) % 2;
+            const a = prev.indexOf(firstSlot);
+            const b = prev.indexOf(firstSlot + 1);
+            if (a < 0 || b < 0) return prev;
             [next[a], next[b]] = [next[b], next[a]];
             return next;
           });
-        }, Math.round((2200 + step * 620) / speedMul))
+        }, Math.round((2200 + step * swapIntervalMs) / speedMul))
       );
     }
 
@@ -71,7 +80,7 @@ export const MysteryBoxesGame: React.FC<GameComponentProps> = ({
     timers.push(
       scheduleTimeout(() => {
         setPhase('guess');
-      }, Math.round((2350 + swapCount * 620) / speedMul))
+      }, Math.round((2300 + swapCount * swapIntervalMs) / speedMul))
     );
 
     return () => timers.forEach((t) => window.clearTimeout(t));
@@ -80,22 +89,27 @@ export const MysteryBoxesGame: React.FC<GameComponentProps> = ({
   const handlePickBox = (boxIdx: number) => {
     if (phase !== 'guess' || locked) return;
     sfx.playPop();
+    setPickedBoxIdx(boxIdx);
     setOpenBoxes((prev) => prev.map((open, i) => (i === boxIdx ? true : open)));
 
     if (boxIdx === winningBoxIdx) {
       setLocked(true);
       setPhase('reveal');
+      setFeedback('correct');
       stopWordAudio();
       void playWordAudio(targetVocab.english, targetVocab.audioUrl);
-      scheduleTimeout(onCorrect, 650);
+      scheduleTimeout(onCorrect, 1400);
       return;
     }
 
     setLocked(true);
+    setFeedback('wrong');
     scheduleTimeout(() => {
       setOpenBoxes((prev) => prev.map((open, i) => (i === boxIdx ? false : open)));
+      setFeedback(null);
+      setPickedBoxIdx(null);
       setLocked(false);
-    }, 750);
+    }, 900);
     onWrong();
   };
 
@@ -104,9 +118,9 @@ export const MysteryBoxesGame: React.FC<GameComponentProps> = ({
       <GamePrompt
         onSpeak={() => void playWordAudio(targetVocab.english, targetVocab.audioUrl)}
         text={
-          <>
+          <span className="shrink-0 whitespace-nowrap">
             Where is the <span className="text-amber-300 capitalize">{targetVocab.english}</span>? 🎁
-          </>
+          </span>
         }
         subtext={
           phase === 'show'
@@ -119,15 +133,22 @@ export const MysteryBoxesGame: React.FC<GameComponentProps> = ({
       />
 
       {/* Sân khấu 3 chiếc rương trượt đổi vị trí chuẩn boxes-stage trên kidscards */}
-      <div className="relative w-full max-w-2xl h-64 flex items-center justify-center">
+      <div className="relative w-full max-w-2xl h-[22rem] translate-y-6 flex items-center justify-center">
         {[0, 1, 2].map((boxIdx) => {
           const isOpen =
             openBoxes[boxIdx] || (phase === 'guess' && isAssisted && boxIdx === winningBoxIdx);
           const isWinner = boxIdx === winningBoxIdx;
           const glow =
             phase === 'guess' && (attemptCount >= 2 || isAssisted) && isWinner;
-          const offsetPx = (positions[boxIdx] - 1) * 126;
-
+          const slotOffset = positions[boxIdx] - 1;
+          const offset = slotOffset < 0
+            ? 'calc(-100% - clamp(14px, 3vw, 20px))'
+            : slotOffset > 0
+              ? 'calc(100% + clamp(14px, 3vw, 20px))'
+              : '0px';
+          const isPicked = pickedBoxIdx === boxIdx;
+          const correctReveal = isPicked && feedback === 'correct';
+          const wrongReveal = isPicked && feedback === 'wrong';
           return (
             <button
               key={boxIdx}
@@ -136,39 +157,51 @@ export const MysteryBoxesGame: React.FC<GameComponentProps> = ({
               aria-label={`Rương số ${boxIdx + 1}`}
               onClick={() => handlePickBox(boxIdx)}
               style={{
-                transform: `translateX(${offsetPx}px)`,
-                transition: `transform ${(0.52 / speedMul).toFixed(2)}s cubic-bezier(0.34, 1.46, 0.64, 1)`,
+                transform: `translate3d(${offset}, 0, 0) scale(${correctReveal ? 1.1 : 1})`,
+                transition: `transform ${moveDurationMs.toFixed(0)}ms cubic-bezier(0.22, 0.61, 0.36, 1)`,
+                willChange: 'transform',
+                backfaceVisibility: 'hidden',
+                zIndex: positions[boxIdx] + 1,
               }}
-              className={`absolute w-[108px] sm:w-[120px] flex flex-col items-center cursor-pointer disabled:cursor-default ${
-                glow ? 'ring-8 ring-amber-300 rounded-3xl p-1' : ''
+              className={`absolute w-[clamp(96px,30vw,156px)] flex flex-col items-center cursor-pointer disabled:cursor-default ${
+                correctReveal ? 'z-20 drop-shadow-[0_0_28px_rgba(251,191,36,0.75)]' : ''
+              } ${
+                glow && !correctReveal && !wrongReveal ? 'ring-4 ring-amber-300 ring-offset-2 ring-offset-indigo-950' : ''
               }`}
             >
               {/* Phần thưởng bên trong rương */}
               <div
-                className={`h-20 w-full flex flex-col items-center justify-center transition-all duration-300 ${
-                  isOpen ? 'opacity-100 -translate-y-1 scale-105' : 'opacity-0 translate-y-6 scale-75'
+                className={`relative z-30 h-44 w-full flex flex-col items-center justify-end pb-10 transition-all duration-500 ${
+                  isOpen ? 'opacity-100 -translate-y-2 scale-105' : 'opacity-0 translate-y-8 scale-75'
                 }`}
               >
                 {isWinner ? (
-                  <div className="w-16 h-16 rounded-2xl bg-white/95 p-1.5 shadow-lg border-2 border-amber-300 flex items-center justify-center">
-                    <VocabImage vocab={targetVocab} className="w-full h-full object-contain" />
+                  <div className="relative flex min-h-[8rem] w-[92%] flex-col items-center justify-center gap-1 rounded-3xl border-4 border-amber-300 bg-white px-2 py-2 shadow-[0_8px_24px_rgba(15,23,42,0.35)]">
+                    {correctReveal && <span className="absolute -right-2 -top-3 animate-soft-bounce text-3xl" aria-hidden="true">✨🎉</span>}
+                    <VocabImage vocab={targetVocab} className="h-[72px] w-[72px] shrink-0 object-contain" />
+                    <span className="block w-full break-words text-center text-sm font-black capitalize leading-tight text-slate-900 sm:text-base">{targetVocab.english}</span>
                   </div>
                 ) : (
-                  <span className="text-2xl font-black text-slate-400">💨</span>
+                  <span className="text-3xl font-black text-slate-400">💨</span>
                 )}
               </div>
 
               {/* Nắp rương (mbox-lid) */}
               <div
-                className={`w-full h-7 rounded-t-2xl bg-gradient-to-b from-amber-400 to-amber-600 border-3 border-amber-200 shadow-md transition-transform duration-300 origin-bottom ${
-                  isOpen ? '-translate-y-3 -rotate-12' : 'translate-y-0 rotate-0'
+                className={`relative z-20 w-full h-10 overflow-hidden rounded-t-3xl bg-gradient-to-b from-amber-200 via-amber-500 to-amber-700 border-4 border-amber-100 shadow-lg transition-transform duration-500 origin-bottom ${
+                  isOpen ? '-translate-y-5 -rotate-[24deg]' : 'translate-y-0 rotate-0'
                 }`}
-              />
+              >
+                <span className="absolute inset-x-3 top-1.5 h-1.5 rounded-full bg-amber-100/80 shadow-sm" />
+                <span className="absolute inset-x-5 bottom-1 h-1 rounded-full bg-amber-950/20" />
+              </div>
 
               {/* Thân rương (mbox-base) */}
-              <div className="relative w-full h-20 rounded-b-2xl bg-gradient-to-b from-rose-500 via-rose-600 to-rose-800 border-3 border-amber-200 flex items-center justify-center shadow-xl">
-                <div className="w-5 h-6 rounded-md bg-amber-300 border-2 border-amber-600 flex items-center justify-center">
-                  <span className="w-1.5 h-2.5 rounded-full bg-amber-900" />
+              <div className={`relative z-10 w-full h-28 overflow-hidden rounded-b-3xl bg-gradient-to-b from-rose-400 via-rose-600 to-rose-900 border-4 border-amber-100 flex items-center justify-center shadow-[0_12px_20px_rgba(0,0,0,0.3)] ${wrongReveal ? 'chest-shake' : ''}`}>
+                <span className="absolute inset-y-2 left-3 w-2 rounded-full bg-gradient-to-b from-amber-100/70 via-amber-400/50 to-amber-950/30" />
+                <span className="absolute inset-y-2 right-3 w-2 rounded-full bg-gradient-to-b from-amber-100/70 via-amber-400/50 to-amber-950/30" />
+                <div className="relative z-10 flex h-10 w-9 items-center justify-center rounded-xl border-2 border-amber-700 bg-gradient-to-b from-yellow-100 to-amber-400 shadow-[0_3px_0_#92400e]">
+                  <span className="h-5 w-2.5 rounded-full border border-amber-950/50 bg-amber-900" />
                 </div>
               </div>
             </button>
@@ -176,13 +209,6 @@ export const MysteryBoxesGame: React.FC<GameComponentProps> = ({
         })}
       </div>
 
-      <p className="mt-2 text-xs sm:text-sm font-black text-amber-200">
-        {phase === 'show'
-          ? '👀 Ghi nhớ chiếc rương nhé…'
-          : phase === 'shuffle'
-            ? '🔄 Các chiếc rương đang tráo đổi…'
-            : '👆 Bé chạm chọn chiếc rương đúng nào!'}
-      </p>
     </div>
   );
 };

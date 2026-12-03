@@ -270,13 +270,13 @@ export const ChildLearningDiarySection: React.FC<ChildLearningDiarySectionProps>
   );
 
   const filteredLessons = useMemo(() => {
-      return activeDiaryLessons.filter((l) => {
-        if (selectedUnitFilter !== 'all' && l.unitId !== selectedUnitFilter) return false;
-        if (lessonFilter === 'completed') return l.status === 'completed';
-        if (lessonFilter === 'in_progress') return l.status === 'in_progress';
-        if (lessonFilter === 'needs_review') return l.weakCount > 0;
-        return true;
-      });
+    return activeDiaryLessons.filter((l) => {
+      if (selectedUnitFilter !== 'all' && l.unitId !== selectedUnitFilter) return false;
+      if (lessonFilter === 'completed') return l.status === 'completed';
+      if (lessonFilter === 'in_progress') return l.status === 'in_progress';
+      if (lessonFilter === 'needs_review') return l.weakCount > 0;
+      return true;
+    });
   }, [activeDiaryLessons, selectedUnitFilter, lessonFilter]);
 
   const recentEvents: any[] = progressData?.recentActivityResults || [];
@@ -539,30 +539,30 @@ export const ChildLearningDiarySection: React.FC<ChildLearningDiarySectionProps>
               {
                 id: 'in_progress',
                 label: `🚀 Đang học dở (${activeDiaryLessons.filter(
-                    (l) => l.status === 'in_progress'
-                  ).length
-            })`,
+                  (l) => l.status === 'in_progress'
+                ).length
+                  })`,
               },
-            {
-              id: 'needs_review',
+              {
+                id: 'needs_review',
                 label: `💡 Có từ cần ôn (${activeDiaryLessons.filter((l) => l.weakCount > 0).length
-            })`,
+                  })`,
               },
             ].map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => {
-                sfx.playPop();
-                setLessonFilter(f.id as LessonFilter);
-              }}
-              className={`px-3.5 py-2 rounded-2xl text-xs font-black shrink-0 cursor-pointer transition-all border-2 ${lessonFilter === f.id
-                ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
-                : 'bg-white text-slate-700 border-slate-200 hover:border-amber-300'
-                }`}
-            >
-              {f.label}
-            </button>
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => {
+                  sfx.playPop();
+                  setLessonFilter(f.id as LessonFilter);
+                }}
+                className={`px-3.5 py-2 rounded-2xl text-xs font-black shrink-0 cursor-pointer transition-all border-2 ${lessonFilter === f.id
+                  ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                  : 'bg-white text-slate-700 border-slate-200 hover:border-amber-300'
+                  }`}
+              >
+                {f.label}
+              </button>
             ))}
           </div>
 
@@ -593,7 +593,7 @@ export const ChildLearningDiarySection: React.FC<ChildLearningDiarySectionProps>
                 return (
                   <div
                     key={lesson._id}
-                    className={`rounded-[28px] border-3 p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all ${isDone
+                    className={`rounded-[24px] border-3 p-3.5 sm:p-4 flex flex-col gap-3 transition-all ${isDone
                       ? 'bg-white border-emerald-300 shadow-sm'
                       : isInProg
                         ? 'bg-gradient-to-br from-amber-50/90 via-white to-orange-50/70 border-amber-400 shadow-md'
@@ -602,36 +602,64 @@ export const ChildLearningDiarySection: React.FC<ChildLearningDiarySectionProps>
                           : 'bg-white border-amber-200 shadow-2xs'
                       }`}
                   >
-                    <div className="space-y-3">
-                      {/* Top Row: Unit badge + Stars + Timestamp */}
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <div className="flex items-center gap-2">
-                          <span className="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-black">
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                      {/* Left: Badges + Date + Inline Title */}
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="px-2.5 py-0.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-black">
                             {lesson.unitIcon} Unit {lesson.unitNumber} • Lesson{' '}
                             {lesson.lessonNumber}
                           </span>
                           {isDone ? (
-                            <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-black flex items-center gap-1">
+                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-black flex items-center gap-1">
                               <CheckCircle2 className="w-3.5 h-3.5" /> Đã hoàn thành
                             </span>
                           ) : isInProg ? (
-                            <span className="px-2.5 py-1 rounded-full bg-amber-200 text-amber-950 text-xs font-black">
+                            <span className="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-950 text-xs font-black">
                               🚀 Đang học dở
                             </span>
                           ) : isLocked ? (
-                            <span className="px-2.5 py-1 rounded-full bg-slate-200 text-slate-600 text-xs font-bold">
+                            <span className="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600 text-xs font-bold">
                               🔒 Chưa mở khóa
                             </span>
                           ) : (
-                            <span className="px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-black">
+                            <span className="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-xs font-black">
                               ✨ Sẵn sàng học
+                            </span>
+                          )}
+                          {lesson.lastActivityAt && (
+                            <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-black inline-flex items-center gap-1">
+                              <span>🕒</span>
+                              <span>{formatVnDateTime(lesson.lastActivityAt)}</span>
                             </span>
                           )}
                         </div>
 
-                        {/* 3-Star Stamp */}
+                        <div className="flex items-baseline gap-2 flex-wrap">
+                          <h4 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">
+                            {lesson.title}
+                          </h4>
+                          {lesson.vietnameseTitle && (
+                            <p className="text-sm font-bold text-slate-500">
+                              {lesson.vietnameseTitle}
+                            </p>
+                          )}
+                          {!isDone && (
+                            <span className="text-xs font-bold text-slate-500">
+                              {isInProg
+                                ? '• ⏳ Bé đang học dở bài này'
+                                : isLocked
+                                  ? '• Hoàn thành bài trước để mở khóa'
+                                  : '• Bấm để bắt đầu khám phá'}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Right: 3-Star Stamp + Action Buttons */}
+                      <div className="flex items-center gap-2.5 flex-wrap shrink-0">
                         <div
-                          className="flex items-center gap-1 bg-amber-50 px-3 py-1 rounded-full border border-amber-200"
+                          className="flex items-center gap-1 bg-amber-50 px-3 py-1.5 rounded-full border border-amber-200"
                           aria-label={`${lesson.stars} trên 3 sao`}
                         >
                           {[1, 2, 3].map((idx) => (
@@ -647,28 +675,55 @@ export const ChildLearningDiarySection: React.FC<ChildLearningDiarySectionProps>
                             {lesson.stars}/3
                           </span>
                         </div>
-                      </div>
 
-                      {/* Title & Last Activity Time */}
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <h4 className="text-xl sm:text-2xl font-black text-slate-900 leading-snug">
-                            {lesson.title}
-                          </h4>
-                          {lesson.vietnameseTitle && (
-                            <p className="text-sm sm:text-base font-bold text-slate-600 mt-0.5">
-                              {lesson.vietnameseTitle}
-                            </p>
-                          )}
-                        </div>
-                        {lesson.lastActivityAt && (
-                          <span className="text-xs font-bold text-slate-500 shrink-0 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200/60">
-                            🕒 {formatVnDateTime(lesson.lastActivityAt)}
-                          </span>
+                        {isDone && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              sfx.playPop();
+                              toggleExpandLesson(lesson._id);
+                            }}
+                            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black transition-all cursor-pointer shadow-xs active:scale-95 ${isExpanded
+                              ? 'bg-slate-200/90 hover:bg-slate-300 text-slate-800 border border-slate-300'
+                              : 'bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white shadow-sky-200 border border-sky-400'
+                              }`}
+                          >
+                            {isExpanded ? (
+                              <>
+                                <span>Thu gọn</span>
+                                <ChevronUp className="w-4 h-4 stroke-[2.5]" />
+                              </>
+                            ) : (
+                              <>
+                                <span>Xem chi tiết bài học</span>
+                                <ChevronDown className="w-4 h-4 stroke-[2.5]" />
+                              </>
+                            )}
+                          </button>
+                        )}
+
+                        {!isLocked && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              sfx.playPop();
+                              navigate(`/lessons/${lesson._id}`);
+                            }}
+                            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black transition-all cursor-pointer active:scale-95 ${isDone
+                              ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-2 border-emerald-200'
+                              : isInProg
+                                ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm'
+                                : 'bg-sky-500 hover:bg-sky-600 text-white shadow-sm'
+                              }`}
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>{isDone ? 'Ôn lại bài' : isInProg ? 'Học tiếp' : 'Bắt đầu'}</span>
+                          </button>
                         )}
                       </div>
+                    </div>
 
-                      {/* Collapsible Details: 3 Stages, Minigames, Vocabulary */}
+                    {/* Collapsible Details: 3 Stages, Minigames, Vocabulary */}
                       {isExpanded && (
                         <div className="space-y-3 pt-1 border-t border-slate-100 animate-in fade-in duration-200">
                           {/* 3-Stage Detailed Breakdown */}
@@ -786,74 +841,6 @@ export const ChildLearningDiarySection: React.FC<ChildLearningDiarySectionProps>
                           )}
                         </div>
                       )}
-                    </div>
-
-                    {/* Bottom Action Buttons */}
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3 flex-wrap">
-                      <div className="flex items-center gap-3">
-                        {isDone && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              sfx.playPop();
-                              toggleExpandLesson(lesson._id);
-                            }}
-                            className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs sm:text-sm font-black transition-all cursor-pointer shadow-xs active:scale-95 ${
-                              isExpanded
-                                ? 'bg-slate-200/90 hover:bg-slate-300 text-slate-800 border border-slate-300'
-                                : 'bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white shadow-sky-200 border border-sky-400'
-                            }`}
-                          >
-                            {isExpanded ? (
-                              <>
-                                <span>Thu gọn chi tiết</span>
-                                <ChevronUp className="w-4 h-4 stroke-[2.5]" />
-                              </>
-                            ) : (
-                              <>
-                                <span>Xem chi tiết bài học</span>
-                                <ChevronDown className="w-4 h-4 stroke-[2.5]" />
-                              </>
-                            )}
-                          </button>
-                        )}
-                        <span className="text-xs sm:text-sm font-bold text-slate-500">
-                          {isDone
-                            ? (isExpanded ? 'Bé đã hoàn thành xuất sắc bài này! 🎉' : 'Bé đã hoàn thành xuất sắc!')
-                            : isInProg
-                              ? '⏳ Bé đang học dở bài này'
-                              : isLocked
-                                ? 'Hoàn thành bài trước để mở khóa'
-                                : 'Bấm để bắt đầu khám phá'}
-                        </span>
-                      </div>
-
-                      {!isLocked && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            sfx.playPop();
-                            navigate(`/lessons/${lesson._id}`);
-                          }}
-                          className={`px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-black flex items-center gap-2 cursor-pointer transition-transform active:scale-95 ${isDone
-                            ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-300 shadow-xs'
-                            : 'bg-amber-400 hover:bg-amber-500 text-amber-950 shadow-xs'
-                            }`}
-                        >
-                          {isDone ? (
-                            <>
-                              <RotateCcw className="w-4 h-4 stroke-[2.5]" />
-                              <span>Ôn lại bài</span>
-                            </>
-                          ) : (
-                            <>
-                              <Play className="w-4 h-4 fill-current" />
-                              <span>{isInProg ? 'Học tiếp' : 'Vào học'}</span>
-                            </>
-                          )}
-                        </button>
-                      )}
-                    </div>
                   </div>
                 );
               })}
