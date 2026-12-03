@@ -788,19 +788,17 @@ export const ChildHomePage: React.FC = () => {
                         <h2 className="text-2xl sm:text-3xl font-black text-slate-800">
                           {rewardTab === 'badges'
                             ? `Huy hiệu của bé (${unlockedCount}/${evaluatedBadges.length} đã mở)`
-                            : `Bộ sưu tập Sticker (${unlockedStickers.length}/${ALL_STICKERS.length} đã mở)`}
+                            : rewardTab === 'stars'
+                              ? `Bộ sưu tập Sao của bé (${ledger ? `${totalStars} sao` : '…'})`
+                              : `Bộ sưu tập Sticker (${unlockedStickers.length}/${ALL_STICKERS.length} đã mở)`}
                         </h2>
                         <p className="text-sm font-bold text-slate-500">
                           {rewardTab === 'badges'
                             ? 'Mỗi huy hiệu có một mốc rõ ràng: sao, Lesson hoàn thành, Lesson 3 sao hoặc rương đã mở.'
-                            : 'Hoàn thành mọi Lesson trong Unit để nhận rương và sticker. Sao thưởng được cộng ngay khi Unit hoàn tất.'}
+                            : rewardTab === 'stars'
+                              ? 'Tích lũy sao qua từng chặng bài học, hoàn thành Unit, hoạt động trên lớp và ôn tập 5 phút mỗi ngày.'
+                              : 'Hoàn thành mọi Lesson trong Unit để nhận rương và sticker. Sao thưởng được cộng ngay khi Unit hoàn tất.'}
                         </p>
-                        {rewards && (
-                          <p className="mt-1 text-xs font-bold text-slate-500">
-                            Sao = Lesson {rewards.earnedStars} + thưởng Unit {rewards.bonusStars} + thưởng trên lớp {rewards.classroomStars}{rewards.homePracticeStars ? ` + ôn tập 5 phút ${rewards.homePracticeStars}` : ''}.
-                            Sao Lesson tính trên tổng điểm tốt nhất của từng trò chơi trong Lesson: dưới 50% = 0, từ 50% = 1, từ 70% = 2, từ 90% = 3 sao. Mỗi Unit hoàn thành cộng 5 sao một lần.
-                          </p>
-                        )}
                       </div>
                     </div>
 
