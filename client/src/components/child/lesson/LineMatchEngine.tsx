@@ -684,12 +684,12 @@ export const LineMatchEngine: React.FC<LineMatchEngineProps> = ({
   return (
     <div
       ref={boardRef}
-      className="lm-board relative w-full h-full min-h-0 flex items-center justify-center select-none"
+      className="lm-board relative grid h-full min-h-0 w-full min-w-0 grid-cols-[minmax(0,1fr)_clamp(40px,8vw,112px)_minmax(0,1fr)] items-center select-none px-2 sm:px-3"
       style={{ touchAction: 'none' }}
       onPointerDown={handleBoardTapDuringWave}
     >
       {/* LEFT column: sounds / words */}
-      <div className="flex-1 min-w-0 h-full flex flex-col justify-center" style={{ gap: LINE_MATCH_LAYOUT.rowGap }} role="group" aria-label="Words to match">
+      <div className="h-full min-w-0 flex flex-col justify-center" style={{ gap: LINE_MATCH_LAYOUT.rowGap }} role="group" aria-label="Words to match">
         {boardWordIds.map((wordId, slot) => {
           const item = leftItemFor(wordId);
           if (!item) return null;
@@ -719,10 +719,10 @@ export const LineMatchEngine: React.FC<LineMatchEngineProps> = ({
       </div>
 
       {/* CHANNEL: the line area (no header labels) */}
-      <div aria-hidden className="lm-channel shrink-0 h-full" />
+      <div aria-hidden className="lm-channel h-full min-w-0" />
 
       {/* RIGHT column: pictures (no text while matching) */}
-      <div className="flex-1 min-w-0 h-full flex flex-col justify-center" style={{ gap: LINE_MATCH_LAYOUT.rowGap }} role="group" aria-label="Pictures to match">
+      <div className="h-full min-w-0 flex flex-col justify-center" style={{ gap: LINE_MATCH_LAYOUT.rowGap }} role="group" aria-label="Pictures to match">
         {rightOrder.map((wordId, orderSlot) => {
           const item = leftItemFor(wordId);
           const word = item?.targetVocab || distractorById.get(wordId);
@@ -731,14 +731,17 @@ export const LineMatchEngine: React.FC<LineMatchEngineProps> = ({
           const revealed = matched;
           const leftSlot = Math.max(0, boardWordIds.indexOf(wordId));
           const colorIndex = leftSlot;
-          const textCard = matched && !!item && item.type === 'LOOK_WORD' && ageGroup === '5-6';
+          // Every Round 2 word remains in the lesson-sized question set. If its
+          // artwork is abstract or shared with another word, show the label so
+          // the right-side choice is still distinguishable at every age.
+          const textCard = !!item?.isAbstractVisual;
           return (
             <button
               key={`right-${wordId}-${orderSlot}`}
               type="button"
               role="button"
               aria-pressed={isNodeSelected(wordId, 'right')}
-              aria-label={matched && ageGroup === '5-6' ? word.english : 'Hình lựa chọn'}
+              aria-label={textCard || matched ? word.english : 'Hình lựa chọn'}
               aria-disabled={matched}
               onClick={() => handleCardClick(wordId, 'right')}
               className={`lm-card lm-card-right relative w-full ${matched ? 'lm-card-matched' : ''} ${shakeWordId === wordId ? 'lm-shake' : ''}`}
@@ -775,7 +778,7 @@ export const LineMatchEngine: React.FC<LineMatchEngineProps> = ({
               )}
               {revealed && (
                 <span className="lm-reveal">
-                  {ageGroup === '5-6' && <span className="lm-word">{word.english.toLowerCase()}</span>}
+                  {textCard || ageGroup === '5-6' ? <span className="lm-word">{word.english.toLowerCase()}</span> : null}
                 </span>
               )}
               {renderNode(wordId, 'right', matched, colorIndex)}

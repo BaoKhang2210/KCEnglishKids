@@ -496,8 +496,8 @@ export function buildPracticeQuestions(
   };
 
   // Round 2 abstract cohort: explicit `visualType: 'abstract'` or several words
-  // sharing one artwork. Skipped in Round 2 under age 5 (needs distinct
-  // artwork); text cards at 5–6.
+  // sharing one artwork. These words still get a Round 2 question; the engine
+  // renders a text card where an image cannot identify the word unambiguously.
   const roundTwoAbstractIds = (() => {
     const abstract = new Set<string>();
     const byUrl = new Map<string, string>();
@@ -566,14 +566,7 @@ export function buildPracticeQuestions(
   for (let turn = 1 as 1 | 2 | 3; turn <= roundTotal; turn = (turn + 1) as 1 | 2 | 3) {
     const roundQuestions = turn === 1
       ? arrangeRoundOne(uniqueWords.map((word) => createQuestion(word, turn)), previousWordId)
-      : rotateAwayFromPrevious(uniqueWords
-        .filter((word) => {
-          if (turn !== 2) return true;
-          if (ageGroup === '5-6') return !word.imageUrl || !uniqueWords.some(other => other._id !== word._id && other.imageUrl === word.imageUrl);
-          const id = word._id || (word as any).id || word.english;
-          return !roundTwoAbstractIds.has(id);
-        })
-        .map((word) => createQuestion(word, turn)), previousWordId);
+      : rotateAwayFromPrevious(uniqueWords.map((word) => createQuestion(word, turn)), previousWordId);
     questions.push(...roundQuestions);
     previousWordId = roundQuestions.at(-1)?.wordId;
   }
