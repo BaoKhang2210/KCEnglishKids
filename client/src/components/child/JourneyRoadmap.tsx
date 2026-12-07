@@ -12,6 +12,11 @@ export interface RoadmapUnit {
   unitNumber: number;
   topicName?: string;
   topicIcon?: string;
+  imageUrl?: string;
+  completedLessons?: number;
+  totalLessons?: number;
+  inProgressLessons?: number;
+  stars?: number;
   isCompleted: boolean;
   accessible: boolean;
 }
@@ -93,59 +98,91 @@ const Island = ({ unit, x, y, isCurrent, onClick }: {
       {/* Grass top */}
       <ellipse cy={-4} rx={31} ry={11.5} fill={grassFill} />
       <ellipse cy={-7} rx={20} ry={7} fill={isLocked ? '#d5e0e6' : '#a7f3d0'} opacity={0.85} />
-      {/* Palm tree leaning over the beach */}
-      <text x={-27} y={-9} fontSize={16} aria-hidden transform="rotate(-14 -27 -9)">🌴</text>
-      {!isLocked && <text x={30} y={-3} fontSize={10} aria-hidden>🌺</text>}
       {isLocked && <ellipse cy={-16} rx={37} ry={13} fill="#dbe6ec" opacity={0.55} aria-hidden />}
 
-      {/* Unit medallion */}
-      <circle cy={-31} r={20} fill={ring} opacity={0.3} />
-      <circle cy={-31} r={17} fill={face} stroke={ring} strokeWidth={3.5} />
-      <text y={-25} textAnchor="middle" fontSize={17} aria-hidden>
-        {isLocked ? '🔒' : unit.isCompleted ? '⭐' : unit.topicIcon || '🐾'}
-      </text>
-      {/* Koko mascot visiting the current island — 100% vector, guaranteed sparkling eyes */}
-      {isCurrent && !isLocked && (
-        <g transform="translate(12, -42) scale(0.22)" className="map-koko-bob" aria-label="Koko ở đây">
-          {/* Bear Left Ear */}
-          <circle cx="42" cy="46" r="22" fill="#D97706" />
-          <circle cx="42" cy="46" r="13" fill="#FDE68A" />
-          {/* Bear Right Ear */}
-          <circle cx="118" cy="46" r="22" fill="#D97706" />
-          <circle cx="118" cy="46" r="13" fill="#FDE68A" />
-          {/* Bear Head */}
-          <rect x="28" y="38" width="104" height="92" rx="46" fill="#F59E0B" stroke="#D97706" strokeWidth="3" />
-          {/* Cheerful Rosy Cheeks */}
-          <ellipse cx="44" cy="94" rx="9" ry="6" fill="#F472B6" fillOpacity="0.85" />
-          <ellipse cx="116" cy="94" rx="9" ry="6" fill="#F472B6" fillOpacity="0.85" />
-          {/* Snout */}
-          <ellipse cx="80" cy="95" rx="26" ry="20" fill="#FFFBEB" />
-          {/* Nose */}
-          <ellipse cx="80" cy="88" rx="8" ry="6" fill="#78350F" />
-          <ellipse cx="78" cy="86" rx="2.5" ry="1.5" fill="#FFFFFF" fillOpacity="0.85" />
-          {/* Cheerful Mouth */}
-          <path d="M 72 97 Q 80 106 88 97" stroke="#78350F" strokeWidth="4" strokeLinecap="round" fill="none" />
-          {/* Big Expressive Sparkling Eyes */}
-          <circle cx="56" cy="71" r="8" fill="#291809" stroke="#451A03" strokeWidth="1" />
-          <circle cx="59" cy="68" r="3.2" fill="#FFFFFF" />
-          <circle cx="53.5" cy="73.5" r="1.3" fill="#FFFFFF" />
-          <circle cx="104" cy="71" r="8" fill="#291809" stroke="#451A03" strokeWidth="1" />
-          <circle cx="107" cy="68" r="3.2" fill="#FFFFFF" />
-          <circle cx="101.5" cy="73.5" r="1.3" fill="#FFFFFF" />
+      {/* Unit medallion (landscape rounded-rect matching image aspect ratio, zero gap) */}
+      <rect x={-45} y={-71} width={90} height={60} rx={16} fill={ring} opacity={0.28} />
+      <rect x={-42} y={-68} width={84} height={54} rx={14} fill={face} />
+      {!isLocked && unit.imageUrl ? (
+        <>
+          <clipPath id={`medallion-clip-${unit.unitNumber ?? x}`}>
+            <rect x={-42} y={-68} width={84} height={54} rx={14} />
+          </clipPath>
+          <image
+            href={unit.imageUrl}
+            x={-42}
+            y={-68}
+            width={84}
+            height={54}
+            preserveAspectRatio="xMidYMid slice"
+            clipPath={`url(#medallion-clip-${unit.unitNumber ?? x})`}
+          />
+        </>
+      ) : (
+        <text y={-33} textAnchor="middle" fontSize={28} aria-hidden>
+          {isLocked ? '🔒' : unit.isCompleted ? '⭐' : unit.topicIcon || '🐾'}
+        </text>
+      )}
+      <rect x={-42} y={-68} width={84} height={54} rx={14} fill="none" stroke={ring} strokeWidth={3.5} />
+      {/* Star badge sitting on top of the medallion image */}
+      {!isLocked && (unit.stars ?? 0) > 0 && (
+        <g transform="translate(0 -73)">
+          <rect x={-26} y={-9} width={52} height={18} rx={9} fill="#fef08a" stroke="#f59e0b" strokeWidth={1.6} />
+          <text y={3.5} textAnchor="middle" fontSize={10.5} fontWeight={900} fill="#92400e">
+            {`⭐ ${unit.stars}`}
+          </text>
         </g>
       )}
-      {/* Finish flag on conquered islands */}
-      {unit.isCompleted && (
-        <text x={24} y={-13} fontSize={14} aria-hidden>🚩</text>
+      {/* Current island indicator (prominent bouncing pin/flag so kids know where they are) */}
+      {isCurrent && !isLocked && (
+        <g transform="translate(50 -52)" className="map-koko-bob" aria-label="Đang học Unit này">
+          <rect x={-16} y={-14} width={32} height={22} rx={11} fill="#ef4444" stroke="#ffffff" strokeWidth={2} />
+          <text y={1} textAnchor="middle" fontSize={12} fontWeight={900} fill="#ffffff">🚩</text>
+        </g>
       )}
-      {/* Name plate */}
-      <text y={45} textAnchor="middle" fontSize={14} fontWeight={900} fill={isLocked ? '#64748b' : '#0369a1'}>
-        U{unit.unitNumber}
+      {/* Name plate: Unit X: Topic Name on one line with high-contrast halo */}
+      <text
+        y={44}
+        textAnchor="middle"
+        fontSize={13.5}
+        fontWeight={900}
+        fill={isLocked ? '#475569' : unit.isCompleted ? '#065f46' : '#0f172a'}
+        stroke="#ffffff"
+        strokeWidth={4}
+        strokeLinejoin="round"
+        style={{ paintOrder: 'stroke' }}
+      >
+        {unit.topicName
+          ? `Unit ${unit.unitNumber}: ${unit.topicName.length > 18 ? `${unit.topicName.slice(0, 17)}…` : unit.topicName}`
+          : `Unit ${unit.unitNumber}`}
       </text>
-      {unit.topicName && (
-        <text y={59} textAnchor="middle" fontSize={10.5} fontWeight={700} fill={isLocked ? '#94a3b8' : '#0284c7'}>
-          {unit.topicName.length > 16 ? `${unit.topicName.slice(0, 15)}…` : unit.topicName}
-        </text>
+      {!isLocked && (unit.totalLessons ?? 0) > 0 && (
+        <g transform="translate(0 64)">
+          <rect
+            x={(unit.inProgressLessons ?? 0) > 0 ? -92 : -62}
+            y={-11}
+            width={(unit.inProgressLessons ?? 0) > 0 ? 184 : 124}
+            height={22}
+            rx={11}
+            fill={unit.isCompleted ? '#ecfdf5' : '#fffbeb'}
+            stroke={unit.isCompleted ? '#34d399' : '#f59e0b'}
+            strokeWidth={1.5}
+          />
+          <text
+            y={4}
+            textAnchor="middle"
+            fontSize={10.5}
+            fontWeight={900}
+            fill={unit.isCompleted ? '#065f46' : '#92400e'}
+          >
+            {`${unit.completedLessons ?? 0}/${unit.totalLessons} ${(unit.inProgressLessons ?? 0) > 0
+              ? `Lessons · 🚀 ${unit.inProgressLessons} In Progress`
+              : unit.isCompleted
+                ? 'Completed'
+                : 'Lessons'
+              }`}
+          </text>
+        </g>
       )}
     </g>
   );

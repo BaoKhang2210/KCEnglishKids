@@ -481,147 +481,39 @@ export const ChildHomePage: React.FC = () => {
                   {/* Board-game journey map (2026-11 redesign) */}
                   {displayUnits.length > 0 && (
                     <JourneyRoadmap
-                      units={displayUnits.map((u, i) => ({
-                        unitNumber: u.unitNumber,
-                        topicName: u.topicName,
-                        topicIcon: u.topicIcon,
-                        isCompleted: !!u.isCompleted,
-                        accessible: i === 0 || !!displayUnits[i - 1]?.isCompleted || !!u.isCompleted
-                      }))}
+                      units={displayUnits.map((u, i) => {
+                        const ledgerUnit = ledgerUnitsById.get(String(u._id));
+                        const completedLessons = u.lessons.filter(l => l.completed).length;
+                        const inProgressLessons = u.lessons.filter(l => !l.completed && hasLessonStageProgress(l)).length;
+                        const stars = ledgerUnit?.stars ?? u.lessons.reduce((sum, l) => sum + (l.stars || 0), 0);
+                        const accessible = !!ledgerUnit?.unlocked || !!ledgerUnit?.completed || i === 0 || !!displayUnits[i - 1]?.isCompleted || !!u.isCompleted;
+                        return {
+                          unitNumber: u.unitNumber,
+                          topicName: u.topicName,
+                          topicIcon: u.topicIcon,
+                          imageUrl: topicArt(u.topicSlug),
+                          completedLessons,
+                          totalLessons: u.lessons.length,
+                          inProgressLessons,
+                          stars,
+                          isCompleted: !!u.isCompleted,
+                          accessible
+                        };
+                      })}
                       onNodeClick={i => {
                         const roadmapUnits = displayUnits;
                         const u = roadmapUnits[i];
-                        const unlocked = i === 0 || !!roadmapUnits[i - 1]?.isCompleted || !!u.isCompleted;
+                        const ledgerUnit = ledgerUnitsById.get(String(u._id));
+                        const unlocked = !!ledgerUnit?.unlocked || !!ledgerUnit?.completed || i === 0 || !!roadmapUnits[i - 1]?.isCompleted || !!u.isCompleted;
                         if (!unlocked) {
                           handleLockedClick(`Bé ơi, hãy hoàn thành Unit ${i} trước để mở khóa Unit ${u.unitNumber} nhé! 🎒✨`);
                           return;
                         }
                         sfx.playPop();
-                        document.getElementById(`unit-card-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                         setSelectedUnitModal({ unit: u, unitIndex: i, theme: UNIT_THEMES[i % UNIT_THEMES.length], isUnitUnlocked: true });
                       }}
                     />
                   )}
-
-                  {/* Units 1-9 Overview Cards */}
-                  <div className="space-y-4 sm:space-y-5">
-                    {displayUnits.map((unit, unitIdx) => {
-                      const ledgerUnit = ledgerUnitsById.get(String(unit._id));
-                      const isUnitUnlocked = !!ledgerUnit?.unlocked || !!ledgerUnit?.completed || (unitIdx === 0 || !!displayUnits[unitIdx - 1]?.isCompleted);
-                      const completedLessonCount = unit.lessons.filter(l => l.completed).length;
-                      const inProgressLessonCount = unit.lessons.filter(l => !l.completed && hasLessonStageProgress(l)).length;
-                      const unitStarsCount = ledgerUnit?.stars ?? unit.lessons.reduce((sum, l) => sum + (l.stars || 0), 0);
-                      const totalLessonCount = unit.lessons.length;
-
-                      const theme = UNIT_THEMES[unitIdx % UNIT_THEMES.length];
-
-                      return (
-                        <motion.div
-                          key={unit._id || unitIdx}
-                          id={`unit-card-${unitIdx}`}
-                          initial={{ opacity: 0, y: 26 }}
-                          whileInView={{ opacity: 1, y: 0 }}
-                          viewport={{ once: true, amount: 0.25 }}
-                          transition={{ type: 'spring', stiffness: 210, damping: 24, delay: (unitIdx % 3) * 0.05 }}
-                          onClick={() => {
-                            if (!isUnitUnlocked) {
-                              handleLockedClick(`Bé ơi, hãy hoàn thành Unit ${unitIdx} trước để mở khóa Unit ${unit.unitNumber} nhé! 🎒✨`);
-                              return;
-                            }
-                            sfx.playPop();
-                            setSelectedUnitModal({
-                              unit,
-                              unitIndex: unitIdx,
-                              theme,
-                              isUnitUnlocked
-                            });
-                          }}
-                          className={`rounded-3xl sm:rounded-[32px] border-4 p-5 sm:p-7 shadow-md relative overflow-hidden transition-all cursor-pointer group ${!isUnitUnlocked
-                            ? 'bg-slate-50/80 border-slate-200/90 opacity-75 hover:border-slate-300'
-                            : `bg-gradient-to-r ${theme.bgGradient} ${theme.border} hover:shadow-xl hover:-translate-y-1`
-                            }`}
-                        >
-                          {/* Decorative floating pastel bubbles */}
-                          <div className="absolute -top-10 -right-10 w-36 h-36 bg-amber-200/20 rounded-full blur-2xl pointer-events-none" />
-                          <div className="absolute -bottom-10 -left-10 w-36 h-36 bg-pink-200/20 rounded-full blur-2xl pointer-events-none" />
-
-                          <div className="flex items-center justify-between flex-wrap gap-4 relative z-10">
-                            {/* Left: Icon and details */}
-                            <div className="flex items-center gap-4 sm:gap-5 min-w-0 flex-1">
-                              <div
-                                className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl flex items-center justify-center text-3xl sm:text-4xl shadow-md border-3 flex-shrink-0 transition-transform group-hover:scale-108 ${!isUnitUnlocked
-                                  ? 'bg-slate-200 border-slate-300 text-slate-400 grayscale'
-                                  : 'bg-white border-amber-300 shadow-amber-200/50'
-                                  }`}
-                              >
-                                {topicArt(unit.topicSlug) ? <img src={topicArt(unit.topicSlug)} alt="" className="w-full h-full object-cover rounded-xl" /> : unit.topicIcon || theme.accentEmoji}
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                {/* Dòng 1: Status Badge (Đồng nhất Tiếng Anh, gọn gàng) */}
-                                <div className="flex items-center gap-2 mb-1 flex-wrap">
-                                  {!isUnitUnlocked ? (
-                                    <span className="bg-slate-200 text-slate-600 text-xs font-bold px-3 py-0.5 rounded-full flex items-center gap-1.5 border border-slate-300">
-                                      <LockKeyhole className="w-3.5 h-3.5" /> Locked
-                                    </span>
-                                  ) : unit.isCompleted ? (
-                                    <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-0.5 rounded-full flex items-center gap-1.5 border border-emerald-300">
-                                      <Check className="w-3.5 h-3.5 stroke-[3]" /> Completed
-                                    </span>
-                                  ) : (
-                                    <span className="bg-amber-100 text-amber-900 text-xs font-bold px-3 py-0.5 rounded-full flex items-center gap-1.5 border border-amber-300">
-                                      <Sparkles className="w-3.5 h-3.5 text-amber-600 fill-amber-500" /> Exploring
-                                    </span>
-                                  )}
-                                </div>
-
-                                {/* Dòng 2: Tiêu đề Unit duy nhất (Chữ to, rõ ràng chuẩn Cambridge) */}
-                                <h3 className="text-xl sm:text-2xl font-black text-slate-800 font-display tracking-tight group-hover:text-amber-700 transition-colors truncate">
-                                  Unit {unit.unitNumber}: {unit.topicName || unit.storyTitle || 'School'}
-                                </h3>
-
-                                {/* Dòng 3: Big Question / Subtitle đặc trưng giáo trình */}
-                                <p className="text-xs sm:text-sm font-bold text-slate-600 mt-1 truncate">
-                                  {unit.bigQuestion ? `💬 "${unit.bigQuestion}"` : unit.storyTitle || ''}
-                                </p>
-                              </div>
-                            </div>
-
-                            {/* Right: lesson completion and action (English consistent) */}
-                            <div className="flex items-center gap-3 sm:gap-5 flex-shrink-0">
-                              <div className="text-right">
-                                <span className="text-xs sm:text-sm font-black text-slate-700 block" aria-label={ledger && totalLessonCount ? `${completedLessonCount} trên ${totalLessonCount} bài học hoàn thành` : undefined}>
-                                  {ledger ? totalLessonCount ? `${completedLessonCount}/${totalLessonCount} Lessons` : '0 Lessons' : rewardsLoading ? 'Loading…' : `${completedLessonCount}/${totalLessonCount} Lessons`}
-                                </span>
-                                {isUnitUnlocked && (inProgressLessonCount > 0 || unitStarsCount > 0) && (
-                                  <div className="mt-1 flex items-center justify-end gap-1.5 flex-wrap">
-                                    {inProgressLessonCount > 0 && (
-                                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-[11px] font-black text-amber-900">
-                                        🚀 {inProgressLessonCount} In Progress
-                                      </span>
-                                    )}
-                                    {unitStarsCount > 0 && (
-                                      <span className="inline-flex items-center gap-1 rounded-full bg-yellow-100 border border-amber-300 px-2 py-0.5 text-[11px] font-black text-amber-900">
-                                        ⭐ {unitStarsCount} Stars
-                                      </span>
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-
-                              <button
-                                type="button"
-                                className={`btn-3d-amber py-2.5 sm:py-3 px-4 sm:px-5 rounded-2xl text-xs sm:text-sm font-black flex items-center gap-2 shadow-sm transition-transform ${!isUnitUnlocked ? 'opacity-60 grayscale' : 'group-hover:scale-105'
-                                  }`}
-                              >
-                                <span>{isUnitUnlocked ? 'Explore Unit' : 'Locked'}</span>
-                                <ArrowRight className="w-4 h-4" />
-                              </button>
-                            </div>
-                          </div>
-                        </motion.div>
-                      );
-                    })}
-                  </div>
                 </section>
               )}
 

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   buildPracticeQuestions,
   buildPracticePlan,
+  getOriginalRoundProgress,
   assignRoundOneVariants,
   PRACTICE_ROUNDS_PER_LESSON,
 } from './buildPracticePlan';
@@ -20,6 +21,18 @@ const mockVocabs: Vocabulary[] = [
 ];
 
 describe('buildPracticeQuestions & buildPracticePlan standardization', () => {
+  it('does not jump to the end of a round while an original question is being retried', () => {
+    const original = buildPracticePlan(mockVocabs.slice(0, 10), '4-5').questions.filter((question) => question.turn === 1);
+    const queue = [
+      ...original.slice(0, 5),
+      { ...original[2], id: `${original[2].id}-retry`, isRequeue: true },
+      ...original.slice(5),
+    ];
+
+    expect(getOriginalRoundProgress(queue, 5, 1)).toEqual({ current: 5, total: 8 });
+    expect(getOriginalRoundProgress(queue, 6, 1)).toEqual({ current: 6, total: 8 });
+  });
+
   it('strictly satisfies formula: questions.length = words.length * 3', () => {
     // 5 words (like Lesson 1) -> exactly 15 questions
     const lesson1Words = mockVocabs.slice(0, 5);
@@ -69,10 +82,11 @@ describe('buildPracticeQuestions & buildPracticePlan standardization', () => {
     expect(assignRoundOneVariants(['w1', 'w2'], ['A']).w1).toBe('A');
   });
 
-  it('skips abstract picture-choice questions for ages under five and flags them for older children', () => {
+  it('keeps abstract picture-choice questions and flags their visuals for all ages', () => {
     const abstractWords = mockVocabs.slice(0, 5).map((word) => ({ ...word, visualType: 'abstract' as const }));
     const youngerPlan = buildPracticeQuestions(abstractWords, '4-5', {}, undefined, 1);
-    expect(youngerPlan.questions.filter((question) => question.turn === 1 && question.variant === 'A')).toHaveLength(0);
+    expect(youngerPlan.questions.filter((question) => question.turn === 1 && question.variant === 'A')).toHaveLength(5);
+    expect(youngerPlan.questions.filter((question) => question.turn === 1 && question.variant === 'A').every((question) => question.isAbstractVisual)).toBe(true);
 
     const olderPlan = buildPracticeQuestions(abstractWords, '5-6', {}, undefined, 1);
     expect(olderPlan.questions.filter((question) => question.turn === 1 && question.variant === 'A').every((question) => question.isAbstractVisual)).toBe(true);
@@ -136,14 +150,15 @@ describe('buildPracticeQuestions & buildPracticePlan standardization', () => {
     }
   });
 
-  it('skips abstract words in Round 2 under age five and flags them as text cards at 5-6', () => {
+  it('keeps every lesson word in Round 2 and flags abstract words as text cards at every age', () => {
     const mixed: Vocabulary[] = [
       ...mockVocabs.slice(0, 3),
       { _id: 'mon', english: 'Monday', vietnamese: 'thứ hai', category: 'school', visualType: 'abstract' },
     ];
     const youngPlan = buildPracticeQuestions(mixed, '4-5');
-    expect(youngPlan.questions.filter((question) => question.turn === 2 && question.wordId === 'mon')).toHaveLength(0);
-    expect(youngPlan.questions.filter((question) => question.turn === 2)).toHaveLength(3);
+    expect(youngPlan.questions.filter((question) => question.turn === 2 && question.wordId === 'mon')).toHaveLength(1);
+    expect(youngPlan.questions.filter((question) => question.turn === 2)).toHaveLength(4);
+    expect(youngPlan.questions.find((question) => question.turn === 2 && question.wordId === 'mon')?.isAbstractVisual).toBe(true);
 
     const olderPlan = buildPracticeQuestions(mixed, '5-6');
     const monday = olderPlan.questions.find((question) => question.turn === 2 && question.wordId === 'mon');

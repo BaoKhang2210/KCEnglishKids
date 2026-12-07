@@ -217,7 +217,8 @@ export const LineMatchEngine: React.FC<LineMatchEngineProps> = ({
     if (first) void playWordAudio(first.targetVocab.english, first.targetVocab.audioUrl);
   }, [boardIndex, boardItems, boardKey]);
 
-  const rowHeight = rowHeightFor(contentHeight, boardItems.length);
+  // Right column includes decoy pictures, so size rows for the larger column.
+  const rowHeight = rowHeightFor(contentHeight, Math.max(boardItems.length, rightOrder.length));
   const hitSize = boardSize.w >= LINE_MATCH_LAYOUT.largeScreenMinWidth
     ? LINE_MATCH_LAYOUT.nodeHitSizeLarge
     : LINE_MATCH_LAYOUT.nodeHitSize;
@@ -731,14 +732,17 @@ export const LineMatchEngine: React.FC<LineMatchEngineProps> = ({
           const revealed = matched;
           const leftSlot = Math.max(0, boardWordIds.indexOf(wordId));
           const colorIndex = leftSlot;
-          const textCard = matched && !!item && item.type === 'LOOK_WORD' && ageGroup === '5-6';
+          // Every Round 2 word remains in the lesson-sized question set. If its
+          // artwork is abstract or shared with another word, show the label so
+          // the right-side choice is still distinguishable at every age.
+          const textCard = !!item?.isAbstractVisual;
           return (
             <button
               key={`right-${wordId}-${orderSlot}`}
               type="button"
               role="button"
               aria-pressed={isNodeSelected(wordId, 'right')}
-              aria-label={matched && ageGroup === '5-6' ? word.english : 'Hình lựa chọn'}
+              aria-label={textCard || matched ? word.english : 'Hình lựa chọn'}
               aria-disabled={matched}
               onClick={() => handleCardClick(wordId, 'right')}
               className={`lm-card lm-card-right relative w-full ${matched ? 'lm-card-matched' : ''} ${shakeWordId === wordId ? 'lm-shake' : ''}`}
@@ -775,7 +779,7 @@ export const LineMatchEngine: React.FC<LineMatchEngineProps> = ({
               )}
               {revealed && (
                 <span className="lm-reveal">
-                  {ageGroup === '5-6' && <span className="lm-word">{word.english.toLowerCase()}</span>}
+                  {textCard || ageGroup === '5-6' ? <span className="lm-word">{word.english.toLowerCase()}</span> : null}
                 </span>
               )}
               {renderNode(wordId, 'right', matched, colorIndex)}

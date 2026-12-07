@@ -111,6 +111,19 @@ export function rowHeightFor(contentHeight: number, pairs: number): number {
   return Math.max(LINE_MATCH_LAYOUT.minRowHeight, Math.min(LINE_MATCH_LAYOUT.maxRowHeight, raw));
 }
 
+/** Keep target cards plus decoys within the board's measured vertical space. */
+export function distractorCountThatFits(
+  targetCount: number,
+  contentHeight: number,
+  maxDistractors: number,
+  fallbackRows: number,
+): number {
+  const rowsThatFit = contentHeight > 0
+    ? Math.max(1, Math.floor((contentHeight + LINE_MATCH_LAYOUT.rowGap) / (LINE_MATCH_LAYOUT.minRowHeight + LINE_MATCH_LAYOUT.rowGap)))
+    : fallbackRows;
+  return Math.min(maxDistractors, Math.max(0, rowsThatFit - targetCount));
+}
+
 /**
  * Partition `total` round-2 words into k = ceil(total / maxPairs) boards whose
  * sizes are as equal as possible. Returns arrays of flat word indexes per board.
