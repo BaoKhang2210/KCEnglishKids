@@ -761,7 +761,7 @@ textarea {
 /* ── Stage 2 · Round 2: Line Match (draw/tap lines between words and pictures) ── */
 
 .lm-board { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-.lm-channel { width: auto; }
+.lm-channel { width: clamp(96px, 18vw, 260px); }
 
 .lm-card {
   display: flex;

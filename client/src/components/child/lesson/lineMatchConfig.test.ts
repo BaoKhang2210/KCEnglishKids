@@ -11,6 +11,7 @@ import {
   shuffleRightColumn,
   markAbstractRoundTwoWords,
   rowHeightFor,
+  distractorCountThatFits,
   selectLineMatchDistractors,
 } from './lineMatchConfig';
 import type { Vocabulary } from '../../../types';
@@ -102,6 +103,14 @@ describe('maxPairsThatFit / rowHeightFor', () => {
     expect(rowHeightFor(1000, 2)).toBe(132);
     expect(rowHeightFor(211, 2)).toBe(99.5);
     expect(rowHeightFor(100, 4)).toBe(72);
+  });
+});
+
+describe('distractorCountThatFits', () => {
+  it('reduces decoys so a three-pair board and its right column fit vertically', () => {
+    expect(distractorCountThatFits(3, 343, 2, 4)).toBe(1);
+    expect(distractorCountThatFits(3, 320, 2, 4)).toBe(0);
+    expect(distractorCountThatFits(2, 211, 2, 3)).toBe(0);
   });
 });
 

@@ -32,13 +32,14 @@ import {
   type Stage2PracticeSession,
   type WordPracticeResult,
 } from '../../../services/vocabStatsService';
-import { buildPracticePlan, getAgeOptionsLimits, roundOneVariantsByAge, shuffle, type PracticeQuestion } from './buildPracticePlan';
+import { buildPracticePlan, getAgeOptionsLimits, getOriginalRoundProgress, roundOneVariantsByAge, shuffle, type PracticeQuestion } from './buildPracticePlan';
 import {
   LINE_MATCH_MAX_PAIRS,
   LINE_MATCH_DISTRACTORS,
   boardIndexForQuestionIndex,
   boardOwnSizes,
   boardStartIndex,
+  distractorCountThatFits,
   maxPairsThatFit,
   partitionRoundTwoBoards,
   selectLineMatchDistractors,
@@ -212,11 +213,12 @@ interface ActivityChallengeProps {
   revealCorrect: boolean;
   onCorrect: () => void;
   onWrong: (vocab?: Vocabulary) => void;
+  onReplayPrompt: () => void;
 }
 
 /** Render the selected Round 2/3 interaction while keeping the common word answer flow.
  *  Exported so the dormant WIPE/MEMORY/TRACE/SLIDE branches stay reachable for reuse/tests. */
-export const ActivityChallenge: React.FC<ActivityChallengeProps> = ({ question, revealCorrect, onCorrect, onWrong }) => {
+export const ActivityChallenge: React.FC<ActivityChallengeProps> = ({ question, revealCorrect, onCorrect, onWrong, onReplayPrompt }) => {
   const [opened, setOpened] = useState<number[]>([]);
   const [matched, setMatched] = useState<number[]>([]);
   const [speakerId, setSpeakerId] = useState<string | null>(null);
@@ -226,8 +228,8 @@ export const ActivityChallenge: React.FC<ActivityChallengeProps> = ({ question, 
   const [puppetFalse, setPuppetFalse] = useState(false);
   const targetId = question.wordId;
   const isTarget = (word: Vocabulary) => (word._id || (word as any).id || word.english) === targetId;
-  const cardClass = (word: Vocabulary, extra = '') =>
-    `relative min-h-[96px] min-w-[96px] rounded-3xl border-4 p-3 bg-white/10 text-white flex flex-col items-center justify-center gap-2 transition-all ${isTarget(word) && revealCorrect ? 'border-emerald-300 ring-4 ring-emerald-300/60 bg-emerald-400/20' : 'border-white/20'} ${extra}`;
+  const cardClass = (word: Vocabulary, extra = '', compact = false) =>
+    `relative ${compact ? 'min-h-0 min-w-0' : 'min-h-[96px] min-w-[96px]'} rounded-3xl border-4 p-3 bg-white/10 text-white flex flex-col items-center justify-center gap-2 transition-all ${isTarget(word) && revealCorrect ? 'border-emerald-300 ring-4 ring-emerald-300/60 bg-emerald-400/20' : 'border-white/20'} ${extra}`;
   const image = (word: Vocabulary) => <VocabImage vocab={word} className="w-24 h-24" />;
   const matchAnswer = (word: Vocabulary) => isTarget(word) ? onCorrect() : onWrong(word);
 
@@ -288,10 +290,34 @@ export const ActivityChallenge: React.FC<ActivityChallengeProps> = ({ question, 
     </div>;
   }
 
-  if (question.type === 'DELIVER') return <div className="flex h-full w-full flex-col items-center justify-center gap-4">
-    <p className="text-center text-3xl font-black text-white">I want a {question.targetVocab.english}!</p>
-    <div className="flex w-full flex-wrap items-center justify-center gap-3">{question.options.map((word) => <button key={word._id} type="button" draggable onDragStart={(event) => event.dataTransfer.setData('text/plain', word._id)} onClick={() => setPickedId(word._id)} aria-label={`Chọn ${word.english}`} className={`${cardClass(word, 'h-40 w-40')} ${pickedId === word._id ? 'ring-4 ring-sky-300' : ''}`}>{image(word)}</button>)}</div>
-    <button type="button" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); const word = question.options.find((item) => item._id === event.dataTransfer.getData('text/plain')); if (word) matchAnswer(word); }} onClick={() => { const word = question.options.find((item) => item._id === pickedId); if (word) matchAnswer(word); }} aria-label="Đưa đồ vật cho Koko" className="min-h-[112px] min-w-[180px] rounded-3xl bg-amber-300 px-6 py-2 flex items-center justify-center shadow-md active:scale-95 transition-transform"><KokoMascot state="happy" size="md" interactive={false} /></button>
+  if (question.type === 'DELIVER') return <div className="flex h-full min-h-0 w-full min-w-0 flex-col items-center justify-evenly gap-1 overflow-hidden px-2 py-1 sm:gap-2">
+    <p className="max-w-full text-center text-[clamp(1.25rem,4vh,2rem)] font-black leading-tight text-white">
+      I want a <span className="inline-block rounded-xl bg-amber-300 px-2 py-1 text-amber-950 ring-4 ring-amber-200/50">{question.targetVocab.english}</span>!
+    </p>
+    <div className="flex w-full min-w-0 flex-wrap items-center justify-center gap-2">
+      {question.options.map((word) => (
+        <button
+          key={word._id}
+          type="button"
+          draggable
+          onDragStart={(event) => event.dataTransfer.setData('text/plain', word._id)}
+          onClick={() => setPickedId(word._id)}
+          aria-label={`Chọn ${word.english}`}
+          className={`${cardClass(word, 'aspect-square p-2', true)} ${pickedId === word._id ? 'ring-4 ring-sky-300' : ''}`}
+          style={{ width: 'clamp(72px, min(20vh, 24vw), 128px)' }}
+        >
+          <VocabImage vocab={word} className="h-[72%] w-[72%]" />
+        </button>
+      ))}
+    </div>
+    <div className="relative flex items-center justify-center">
+      <button type="button" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); const word = question.options.find((item) => item._id === event.dataTransfer.getData('text/plain')); if (word) matchAnswer(word); }} onClick={() => { const word = question.options.find((item) => item._id === pickedId); if (word) matchAnswer(word); }} aria-label="Đưa đồ vật đã chọn cho Koko" className="flex min-h-[clamp(4.5rem,14vh,6rem)] min-w-[160px] items-center justify-center rounded-3xl bg-amber-300 px-6 py-2 shadow-md transition-transform active:scale-95">
+        <KokoMascot state="happy" size="sm" interactive={false} />
+      </button>
+      <button type="button" onClick={onReplayPrompt} aria-label="Nghe lại yêu cầu của Koko" title="Nghe lại" className="absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded-full border-2 border-sky-100 bg-sky-500 text-white shadow-lg transition-transform hover:scale-110 active:scale-95">
+        <Volume2 className="h-6 w-6" />
+      </button>
+    </div>
   </div>;
 
   if (question.type === 'PUPPET') return puppetFalse ? <div className="grid h-full w-full grid-cols-2 gap-4">{question.options.map((word) => <button key={word._id} type="button" onClick={() => matchAnswer(word)} aria-label={`Chọn ${word.english}`} className={cardClass(word)}>{image(word)}</button>)}</div> : (
@@ -715,7 +741,7 @@ export const Stage2PracticeFlow: React.FC<Stage2PracticeFlowProps> = ({
   );
   // Quantize the measured height so the partition doesn't flap during drags.
   const roundTwoFitMax = round2ContentH > 0
-    ? maxPairsThatFit(Math.round(round2ContentH / 16) * 16, LINE_MATCH_MAX_PAIRS[effectiveAgeGroup])
+    ? maxPairsThatFit(Math.floor(round2ContentH / 16) * 16, LINE_MATCH_MAX_PAIRS[effectiveAgeGroup])
     : LINE_MATCH_MAX_PAIRS[effectiveAgeGroup];
   const roundTwoBoards = useMemo(
     () => partitionRoundTwoBoards(roundTwoQuestions.length, roundTwoFitMax),
@@ -723,10 +749,15 @@ export const Stage2PracticeFlow: React.FC<Stage2PracticeFlowProps> = ({
   );
   const roundTwoDistractors = useMemo(() => roundTwoBoards.map((board) => {
     const words = board.map((index) => roundTwoQuestions[index]?.targetVocab).filter(Boolean);
-    const desiredCount = Math.max(LINE_MATCH_DISTRACTORS[effectiveAgeGroup], 3 - words.length);
+    const desiredCount = distractorCountThatFits(
+      words.length,
+      round2ContentH,
+      LINE_MATCH_DISTRACTORS[effectiveAgeGroup],
+      LINE_MATCH_MAX_PAIRS[effectiveAgeGroup] + 1,
+    );
     const candidates = [...vocabulary, ...distractorVocabulary];
     return selectLineMatchDistractors(words, candidates, desiredCount);
-  }), [roundTwoBoards, roundTwoQuestions, effectiveAgeGroup, vocabulary, distractorVocabulary]);
+  }), [roundTwoBoards, roundTwoQuestions, round2ContentH, effectiveAgeGroup, vocabulary, distractorVocabulary]);
   const roundTwoOwnSizes = useMemo(
     () => boardOwnSizes(roundTwoQuestions.length, roundTwoFitMax),
     [roundTwoQuestions.length, roundTwoFitMax],
@@ -868,7 +899,9 @@ export const Stage2PracticeFlow: React.FC<Stage2PracticeFlowProps> = ({
     } else if (currentQ.type === 'SS') {
       const ph = currentQ.startingSound?.phoneme ?? '/p/';
       playWordAudio(`${ph}... ${ph}! Find the word!`, currentQ.targetVocab.audioUrl);
-    } else if (currentQ.type === 'GK' || currentQ.type === 'DELIVER') {
+    } else if (currentQ.type === 'DELIVER') {
+      playWordAudio(`I want a ${currentQ.targetVocab.english}!`, currentQ.targetVocab.audioUrl);
+    } else if (currentQ.type === 'GK') {
       playWordAudio(`Give Koko the ${currentQ.targetVocab.english}!`, currentQ.targetVocab.audioUrl);
     } else if (currentQ.type === 'SEQUENCE' && currentQ.sequenceWords) {
       playWordAudio(currentQ.sequenceWords.map((word) => word.english).join(', then '));
@@ -1444,11 +1477,7 @@ export const Stage2PracticeFlow: React.FC<Stage2PracticeFlowProps> = ({
   if (!currentQ) return null;
 
   const roundQuestions = questions.filter((question) => question.turn === currentQ.turn && !question.isRequeue);
-  const roundOriginalIndex = questions.slice(0, currentIdx + 1).filter((question) => question.turn === currentQ.turn && !question.isRequeue).length;
-  const currentWordDisplayNumber = Math.min(
-    roundQuestions.length,
-    Math.max(1, currentQ.isRequeue ? roundQuestions.length : roundOriginalIndex)
-  );
+  const currentWordDisplayNumber = getOriginalRoundProgress(questions, currentIdx, currentQ.turn).current;
 
   // Round 2 (Line Match) progress = words correctly matched, not questions passed.
   const isLineMatch = currentQ.type === 'MATCH_LINES';
@@ -1515,13 +1544,13 @@ export const Stage2PracticeFlow: React.FC<Stage2PracticeFlowProps> = ({
       </div>
 
       {/* INSTRUCTION BANNER */}
-      <div className="stage2-instruction shrink-0 h-10 px-3 bg-slate-800/50 border-b border-white/5 flex items-center justify-center">
+      {currentQ.type !== 'DELIVER' && <div className="stage2-instruction shrink-0 h-10 px-3 bg-slate-800/50 border-b border-white/5 flex items-center justify-center">
         <span className="text-lg sm:text-xl font-black text-slate-200 text-center truncate">
           {activityInstruction}
         </span>
-      </div>
+      </div>}
 
-      <main className="stage2-question-area flex-1 min-h-0 min-w-0 p-3 sm:px-6 flex items-stretch justify-center overflow-auto">
+      <main className={`stage2-question-area flex-1 min-h-0 min-w-0 flex items-stretch justify-center ${currentQ.type === 'DELIVER' ? 'overflow-hidden p-2 sm:px-6' : 'overflow-auto p-3 sm:px-6'}`}>
 
           {/* LT: Listen & Tap */}
           {currentQ.turn === 1 && currentQ.variant === 'A' && roundOneActivityQuestion && (
@@ -1624,6 +1653,7 @@ export const Stage2PracticeFlow: React.FC<Stage2PracticeFlowProps> = ({
               revealCorrect={wrongCount >= 2 || bounceCorrect}
               onCorrect={handleCorrect}
               onWrong={handleWrong}
+              onReplayPrompt={playPrompt}
             />
           )}
 

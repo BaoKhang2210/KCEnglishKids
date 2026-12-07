@@ -217,7 +217,8 @@ export const LineMatchEngine: React.FC<LineMatchEngineProps> = ({
     if (first) void playWordAudio(first.targetVocab.english, first.targetVocab.audioUrl);
   }, [boardIndex, boardItems, boardKey]);
 
-  const rowHeight = rowHeightFor(contentHeight, boardItems.length);
+  // Right column includes decoy pictures, so size rows for the larger column.
+  const rowHeight = rowHeightFor(contentHeight, Math.max(boardItems.length, rightOrder.length));
   const hitSize = boardSize.w >= LINE_MATCH_LAYOUT.largeScreenMinWidth
     ? LINE_MATCH_LAYOUT.nodeHitSizeLarge
     : LINE_MATCH_LAYOUT.nodeHitSize;
@@ -684,12 +685,12 @@ export const LineMatchEngine: React.FC<LineMatchEngineProps> = ({
   return (
     <div
       ref={boardRef}
-      className="lm-board relative grid h-full min-h-0 w-full min-w-0 grid-cols-[minmax(0,1fr)_clamp(40px,8vw,112px)_minmax(0,1fr)] items-center select-none px-2 sm:px-3"
+      className="lm-board relative w-full h-full min-h-0 flex items-center justify-center select-none"
       style={{ touchAction: 'none' }}
       onPointerDown={handleBoardTapDuringWave}
     >
       {/* LEFT column: sounds / words */}
-      <div className="h-full min-w-0 flex flex-col justify-center" style={{ gap: LINE_MATCH_LAYOUT.rowGap }} role="group" aria-label="Words to match">
+      <div className="flex-1 min-w-0 h-full flex flex-col justify-center" style={{ gap: LINE_MATCH_LAYOUT.rowGap }} role="group" aria-label="Words to match">
         {boardWordIds.map((wordId, slot) => {
           const item = leftItemFor(wordId);
           if (!item) return null;
@@ -719,10 +720,10 @@ export const LineMatchEngine: React.FC<LineMatchEngineProps> = ({
       </div>
 
       {/* CHANNEL: the line area (no header labels) */}
-      <div aria-hidden className="lm-channel h-full min-w-0" />
+      <div aria-hidden className="lm-channel shrink-0 h-full" />
 
       {/* RIGHT column: pictures (no text while matching) */}
-      <div className="h-full min-w-0 flex flex-col justify-center" style={{ gap: LINE_MATCH_LAYOUT.rowGap }} role="group" aria-label="Pictures to match">
+      <div className="flex-1 min-w-0 h-full flex flex-col justify-center" style={{ gap: LINE_MATCH_LAYOUT.rowGap }} role="group" aria-label="Pictures to match">
         {rightOrder.map((wordId, orderSlot) => {
           const item = leftItemFor(wordId);
           const word = item?.targetVocab || distractorById.get(wordId);

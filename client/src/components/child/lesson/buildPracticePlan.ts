@@ -78,6 +78,21 @@ export interface PracticePlanConfig {
   variantByWordId: Record<string, RoundOneVariant>;
 }
 
+/** Count original questions reached; review requeues must not inflate progress. */
+export function getOriginalRoundProgress(
+  questions: PracticeQuestion[],
+  currentIndex: number,
+  turn: PracticeQuestion['turn'],
+): { current: number; total: number } {
+  const originalQuestions = questions.filter((question) => question.turn === turn && !question.isRequeue);
+  const reached = questions.slice(0, currentIndex + 1)
+    .filter((question) => question.turn === turn && !question.isRequeue).length;
+  return {
+    current: Math.min(originalQuestions.length, Math.max(1, reached)),
+    total: originalQuestions.length,
+  };
+}
+
 export function assignRoundOneVariants(
   wordIds: string[],
   allowedVariants: RoundOneVariant[],
