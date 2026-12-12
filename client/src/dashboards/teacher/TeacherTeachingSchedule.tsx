@@ -427,9 +427,9 @@ export const TeacherTeachingSchedule: React.FC = () => {
     const activeSchedules = mySchedules.filter(schedule => scheduleEffectiveAt(schedule));
     const relevantSchedules = selectedClassId && selectedClassId !== 'ALL'
       ? activeSchedules.filter((s: any) => {
-          const cId = typeof s.classroom === 'object' ? s.classroom?._id : s.classroom;
-          return String(cId) === String(selectedClassId);
-        })
+        const cId = typeof s.classroom === 'object' ? s.classroom?._id : s.classroom;
+        return String(cId) === String(selectedClassId);
+      })
       : activeSchedules;
 
     if (relevantSchedules.length === 0) {
@@ -871,11 +871,10 @@ export const TeacherTeachingSchedule: React.FC = () => {
               return next;
             });
           }}
-          className={`flex items-center gap-2 px-6 py-3.5 text-base font-extrabold border-b-2 transition-all cursor-pointer ${
-            activeTab === 'calendar'
+          className={`flex items-center gap-2 px-6 py-3.5 text-base font-extrabold border-b-2 transition-all cursor-pointer ${activeTab === 'calendar'
               ? 'border-teal-600 text-teal-800'
               : 'border-transparent text-slate-600 hover:text-slate-800 hover:border-slate-300'
-          }`}
+            }`}
         >
           <CalendarDays size={20} />
           <span>Thời Khóa Biểu Tuần</span>
@@ -897,11 +896,10 @@ export const TeacherTeachingSchedule: React.FC = () => {
               return next;
             });
           }}
-          className={`flex items-center gap-2 px-6 py-3.5 text-base font-extrabold border-b-2 transition-all cursor-pointer ${
-            activeTab === 'roadmap'
+          className={`flex items-center gap-2 px-6 py-3.5 text-base font-extrabold border-b-2 transition-all cursor-pointer ${activeTab === 'roadmap'
               ? 'border-teal-600 text-teal-800'
               : 'border-transparent text-slate-600 hover:text-slate-800 hover:border-slate-300'
-          }`}
+            }`}
         >
           <BookOpen size={20} />
           <span>Lộ Trình & Thứ Tự Giáo Trình</span>
@@ -930,11 +928,10 @@ export const TeacherTeachingSchedule: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setWeekOffset(0)}
-                className={`px-4 py-2 rounded-xl text-sm font-black transition-colors cursor-pointer ${
-                  weekOffset === 0
+                className={`px-4 py-2 rounded-xl text-sm font-black transition-colors cursor-pointer ${weekOffset === 0
                     ? 'bg-teal-700 text-white'
                     : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                }`}
+                  }`}
               >
                 Tuần hiện tại
               </button>
@@ -969,11 +966,10 @@ export const TeacherTeachingSchedule: React.FC = () => {
               return (
                 <div
                   key={day.dayIndex}
-                  className={`flex flex-col rounded-2xl border p-4 transition-all ${
-                    day.isToday
+                  className={`flex flex-col rounded-2xl border p-4 transition-all ${day.isToday
                       ? 'border-teal-500 bg-teal-50/30 ring-2 ring-teal-500/20'
                       : 'border-slate-200 bg-white hover:border-slate-300'
-                  }`}
+                    }`}
                 >
                   {/* Day Header */}
                   <div className="mb-3 border-b border-slate-100 pb-2.5 flex items-center justify-between">
@@ -1024,10 +1020,10 @@ export const TeacherTeachingSchedule: React.FC = () => {
                         const unitBadgeText = effectiveLesson.isUnheld
                           ? 'Chưa dạy'
                           : effectiveLesson.unitNumber && effectiveLesson.unitLessonNumber
-                          ? `Unit ${effectiveLesson.unitNumber} · Lesson ${effectiveLesson.unitLessonNumber}`
-                          : effectiveLesson.lessonNumber > 0
-                          ? `Lesson #${effectiveLesson.lessonNumber}`
-                          : '';
+                            ? `Unit ${effectiveLesson.unitNumber} · Lesson ${effectiveLesson.unitLessonNumber}`
+                            : effectiveLesson.lessonNumber > 0
+                              ? `Lesson #${effectiveLesson.lessonNumber}`
+                              : '';
                         const roomText = slot.room
                           ? (/^phòng/i.test(slot.room.trim()) ? slot.room.trim() : `Phòng ${slot.room.trim()}`)
                           : '';
@@ -1043,11 +1039,10 @@ export const TeacherTeachingSchedule: React.FC = () => {
                                 {slot.startTime} – {slot.endTime}
                               </span>
                               {unitBadgeText && (
-                                <span className={`text-[10px] font-black px-2 py-0.5 rounded-md whitespace-nowrap shrink-0 ${
-                                  effectiveLesson.isUnheld
+                                <span className={`text-[10px] font-black px-2 py-0.5 rounded-md whitespace-nowrap shrink-0 ${effectiveLesson.isUnheld
                                     ? 'bg-slate-200 text-slate-700 border border-slate-300'
                                     : 'bg-white/90 border border-current'
-                                }`}>
+                                  }`}>
                                   {unitBadgeText}
                                 </span>
                               )}
@@ -1068,10 +1063,10 @@ export const TeacherTeachingSchedule: React.FC = () => {
                                   {effectiveLesson.isTaught
                                     ? '✓ Đã dạy'
                                     : effectiveLesson.isUnheld
-                                    ? 'Buổi chưa tổ chức'
-                                    : day.dateString === vietnamDate()
-                                    ? 'Bài học hôm nay'
-                                    : 'Bài học dự kiến'}
+                                      ? 'Buổi chưa tổ chức'
+                                      : day.dateString === vietnamDate()
+                                        ? 'Bài học hôm nay'
+                                        : 'Bài học dự kiến'}
                                 </p>
                                 <p className="font-black text-slate-900 text-xs mt-0.5 leading-snug" title={`${lessonDisplayTitle}${effectiveLesson.vietnameseTitle ? ` (${effectiveLesson.vietnameseTitle})` : ''}`}>
                                   {effectiveLesson.isUnheld
@@ -1119,12 +1114,13 @@ export const TeacherTeachingSchedule: React.FC = () => {
                                       </div>
                                     ) : isSlotOpenToTeach ? (
                                       <>
-                                        <Link
-                                          to={`/teacher/classes/${cId}/sessions/new${effectiveLesson.lesson?._id ? `?lessonId=${effectiveLesson.lesson._id}` : ''}`}
-                                          className="block w-full text-center rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white py-2 text-xs font-black transition-all shadow-md shadow-emerald-600/30 ring-2 ring-emerald-500/20"
+                                        <button
+                                          type="button"
+                                          onClick={() => navigate(`/teacher/classes/${cId}/sessions/new${effectiveLesson.lesson?._id ? `?lessonId=${effectiveLesson.lesson._id}` : ''}`)}
+                                          className="block w-full text-center rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white py-2 text-xs font-black transition-all shadow-md shadow-emerald-600/30 ring-2 ring-emerald-500/20 cursor-pointer"
                                         >
                                           Vào dạy ca này ngay ➔
-                                        </Link>
+                                        </button>
                                         <div className="text-[10px] text-center font-bold text-emerald-800">
                                           {currentMinutes >= startMin
                                             ? `🔴 Đang trong giờ dạy (${slot.startTime} – ${slot.endTime})`
@@ -1427,13 +1423,12 @@ export const TeacherTeachingSchedule: React.FC = () => {
                       {unitLessons.map((lesson: any) => (
                         <div
                           key={`${unit._id}-${lesson._id}`}
-                          className={`rounded-2xl border p-4 transition-all flex flex-col justify-between ${
-                            lesson.isCompleted
+                          className={`rounded-2xl border p-4 transition-all flex flex-col justify-between ${lesson.isCompleted
                               ? 'border-emerald-200 bg-emerald-50/50 text-emerald-950'
                               : lesson.isNext
-                              ? 'border-amber-400 bg-amber-50/70 ring-1 ring-amber-400/40'
-                              : 'border-slate-200 bg-slate-50/60 text-slate-600'
-                          }`}
+                                ? 'border-amber-400 bg-amber-50/70 ring-1 ring-amber-400/40'
+                                : 'border-slate-200 bg-slate-50/60 text-slate-600'
+                            }`}
                         >
                           <div>
                             <div className="flex items-center justify-between gap-1 mb-2">
@@ -1495,9 +1490,8 @@ export const TeacherTeachingSchedule: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => navigate(`/teacher/classes/${effectiveClassId}/sessions/new?lessonId=${lesson._id}`)}
-                                    className={`inline-flex items-center gap-1 text-xs font-extrabold cursor-pointer transition ${
-                                      lesson.isNext ? 'text-amber-800 hover:text-amber-950' : 'text-teal-800 hover:text-teal-900'
-                                    }`}
+                                    className={`inline-flex items-center gap-1 text-xs font-extrabold cursor-pointer transition ${lesson.isNext ? 'text-amber-800 hover:text-amber-950' : 'text-teal-800 hover:text-teal-900'
+                                      }`}
                                   >
                                     <span>Mở buổi dạy</span>
                                     <ArrowRight size={13} />
@@ -1595,11 +1589,10 @@ export const TeacherTeachingSchedule: React.FC = () => {
                       key={item.label}
                       type="button"
                       onClick={() => setReportOffModal(prev => ({ ...prev, reason: item.label }))}
-                      className={`p-3 rounded-2xl text-left border text-xs sm:text-sm font-bold transition-all flex items-center gap-2.5 cursor-pointer ${
-                        reportOffModal.reason === item.label
+                      className={`p-3 rounded-2xl text-left border text-xs sm:text-sm font-bold transition-all flex items-center gap-2.5 cursor-pointer ${reportOffModal.reason === item.label
                           ? 'border-amber-500 bg-amber-50 text-amber-950 ring-2 ring-amber-500/30'
                           : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
-                      }`}
+                        }`}
                     >
                       <span className="text-base shrink-0">{item.icon}</span>
                       <span className="leading-tight text-xs sm:text-[13px] font-bold">{item.label}</span>

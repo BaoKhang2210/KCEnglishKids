@@ -188,14 +188,8 @@ exports.startSession = wrap(async (req, res) => {
   const item = await saveSession(req, async session => {
     if (session.status === 'LIVE') return false;
     if (session.status !== 'SCHEDULED') fail('Buổi học đã kết thúc.', 409);
-    const scheduledSlot = await checkTiming(req, session.classroom);
+    await checkTiming(req, session.classroom);
     const room = await access.classroom(req, session.classroom, true);
-    const completedIds = (room.completedLessons || []).map(id => idOf(id));
-    const slotLessonId = scheduledSlot?.lesson ? idOf(scheduledSlot.lesson) : null;
-    const slotLessonAlreadyCompleted = Boolean(slotLessonId && completedIds.includes(slotLessonId));
-    if (!reviewSession(session) && slotLessonId && !slotLessonAlreadyCompleted && slotLessonId !== idOf(session.lesson)) {
-      fail('Bài dạy không khớp bài đã được phân trên thời khóa biểu. Vui lòng mở đúng bài theo lịch.', 409);
-    }
     const attendance = await Attendance.findOne({ classroom: room._id, date: rules.vnDate() });
     if (!attendance) fail('Vui lòng hoàn tất điểm danh hôm nay ở phần chuẩn bị buổi dạy trước khi mở lớp.');
     const activeStudents = await access.activeRoster(room);

@@ -184,61 +184,13 @@ export const ClassroomSessionSetup: React.FC = () => {
           ...list.filter(countsTowardCurriculum).map(item => String(item.lesson?._id || item.lesson))
         ]);
 
-        // Auto pre-select attached lesson from timetable slot or Admin-designated current lesson if not provided in URL
+        // Auto pre-select Admin-designated current lesson or next untaught lesson if not provided in URL
         if (!selectedLessonId) {
-          const activeClassScheds = schedList.filter((s: any) => {
-            const cId = typeof s.classroom === 'object' ? s.classroom?._id : s.classroom;
-            return String(cId) === String(activeClassId) && scheduleEffectiveAt(s);
-          });
-          let slotLessonId: string | null = null;
-          const currentDay = getVietnamNow().getDay();
-          const currentMinutes = getVietnamNow().getHours() * 60 + getVietnamNow().getMinutes();
-          // 1. First priority: exact slot window on current day (if not already completed)
-          for (const s of activeClassScheds) {
-            for (const slot of s.weeklySlots || []) {
-              const [sH, sM] = (slot.startTime || '00:00').split(':').map(Number);
-              const [eH, eM] = (slot.endTime || '23:59').split(':').map(Number);
-              if (slot.dayOfWeek === currentDay && currentMinutes >= (sH * 60 + sM - 15) && currentMinutes <= (eH * 60 + eM + 30)) {
-                if (slot.lesson) {
-                  const candidate = String(typeof slot.lesson === 'object' ? slot.lesson._id : slot.lesson);
-                  if (!completed.has(candidate)) {
-                    slotLessonId = candidate;
-                    break;
-                  }
-                }
-              }
-            }
-            if (slotLessonId) break;
-          }
-
-          // 2. Second priority: scheduled slot on current day (if not already completed)
-          if (!slotLessonId) {
-            for (const s of activeClassScheds) {
-              for (const slot of s.weeklySlots || []) {
-                if (slot.dayOfWeek === currentDay && slot.lesson) {
-                  const candidate = String(typeof slot.lesson === 'object' ? slot.lesson._id : slot.lesson);
-                  if (!completed.has(candidate)) {
-                    slotLessonId = candidate;
-                    break;
-                  }
-                }
-              }
-              if (slotLessonId) break;
-            }
-          }
-
-          if (slotLessonId) {
-            setSelectedLessonId(String(slotLessonId));
-          } else if (!selectedLessonId) {
-            const cId = classData?.currentLesson
-              ? (typeof classData.currentLesson === 'object' ? classData.currentLesson._id : classData.currentLesson)
-              : null;
-            if (cId && !completed.has(String(cId))) {
-              setSelectedLessonId(String(cId));
-            } else {
-              const nextUntaught = (cnt.data?.lessons || []).find((l: any) => !completed.has(String(l._id)) && l.ageGroupCode === classData.ageGroupCode);
-              if (nextUntaught) setSelectedLessonId(String(nextUntaught._id));
-            }
+          const cId = classData?.currentLesson
+            ? (typeof classData.currentLesson === 'object' ? classData.currentLesson._id : classData.currentLesson)
+            : null;
+          if (cId && !completed.has(String(cId))) {
+            setSelectedLessonId(String(cId));
           }
         }
 
@@ -391,19 +343,10 @@ export const ClassroomSessionSetup: React.FC = () => {
         ? `Chưa đến giờ dạy theo thời khóa biểu. Buổi học kế tiếp: ${nextSlotText}`
         : 'Chưa có ca dạy phù hợp trong tuần.'
     };
-  }, [currentVnTime, schedules, activeClassId]);
+  }, [currentVnTime, schedules, activeClassId, reviewSessions]);
 
-  const rawScheduledLessonId = String(scheduleLiveTiming.activeSlot?.lesson?._id || scheduleLiveTiming.activeSlot?.lesson || '');
-  const isSlotLessonAlreadyCompleted = useMemo(() => {
-    if (!rawScheduledLessonId || !classroom) return false;
-    return (classroom.completedLessons || []).some(
-      (id: any) => String(id?._id || id) === rawScheduledLessonId
-    );
-  }, [rawScheduledLessonId, classroom]);
-  const scheduledLessonId = isSlotLessonAlreadyCompleted ? '' : rawScheduledLessonId;
-  const lessonMismatch = !!scheduledLessonId && !!selectedLessonId && scheduledLessonId !== selectedLessonId;
   const canStartSession = scheduleLiveTiming.canTeachNow && !loadingAttendance
-    && attendanceDate === vietnamDate() && !lessonMismatch;
+    && attendanceDate === vietnamDate() && Boolean(selectedLessonId);
 
   // Auto-sync duration with timetable slot
   useEffect(() => {
@@ -475,9 +418,8 @@ export const ClassroomSessionSetup: React.FC = () => {
       setError(scheduleLiveTiming.reason);
       return;
     }
-    if (lessonMismatch) {
-      const scheduledLesson = content?.lessons?.find((item: any) => String(item._id) === scheduledLessonId);
-      setError(`Bài đã chọn khác bài được phân trong thời khóa biểu${scheduledLesson ? `: ${scheduledLesson.title}` : ''}. Hãy chọn đúng bài để bắt đầu.`);
+    if (!selectedLessonId) {
+      setError('Vui lòng chọn bài học trước khi bắt đầu buổi dạy.');
       return;
     }
     if (attendanceDate !== vietnamDate()) {
@@ -1381,10 +1323,10 @@ export const ClassroomSessionSetup: React.FC = () => {
                 </div>
               )}
 
-              {lessonMismatch && (
+              {!selectedLessonId && (
                 <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-semibold text-amber-950">
-                  Bài đang chọn không khớp bài được phân trong thời khóa biểu.
-                  <button type="button" onClick={() => { setSelectedLessonId(scheduledLessonId); setStep(1); }} className="ml-2 font-black underline">Chọn bài theo lịch</button>
+                  Chưa chọn bài học cho buổi dạy.
+                  <button type="button" onClick={() => setStep(1)} className="ml-2 font-black underline">Chọn bài học</button>
                 </div>
               )}
               {attendanceDate !== vietnamDate() && (
@@ -1421,8 +1363,8 @@ export const ClassroomSessionSetup: React.FC = () => {
                         <Lock size={20} />
                         <span>🔒 Chưa đến giờ dạy theo thời khóa biểu</span>
                       </>
-                    ) : lessonMismatch ? (
-                      <span>Chọn bài được phân theo lịch</span>
+                    ) : !selectedLessonId ? (
+                      <span>Chọn bài học ở bước 1</span>
                     ) : attendanceDate !== vietnamDate() ? (
                       <span>Chọn ngày điểm danh hôm nay</span>
                     ) : (
