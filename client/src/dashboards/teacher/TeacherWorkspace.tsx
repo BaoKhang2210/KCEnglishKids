@@ -672,38 +672,39 @@ export const TeacherStudents = () => {
                           </div>
 
                           {/* Action Buttons */}
-                          <div className="student-card-actions mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-between gap-1.5">
+                          <div className="mt-3.5 pt-3 border-t border-slate-100 grid grid-cols-3 gap-2">
                             <button
                               type="button"
                               onClick={async () => { try { const result = await teacherApi.getStudentOverview(s._id); setCompetencyStudent({ ...result.data.student, stats: result.data.stats, competencyReport: result.data.competencyReport }); } catch(e: any) { alert(e.message); } }}
-                              className="text-xs font-bold text-teal-900 hover:text-teal-950 flex items-center gap-1 cursor-pointer bg-teal-50 hover:bg-teal-100/80 border border-teal-200/80 px-2.5 py-1.5 rounded-xl transition-all shadow-2xs"
+                              className="w-full h-9 px-2 rounded-xl text-xs font-bold text-teal-900 hover:text-teal-950 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer bg-teal-50 hover:bg-teal-100/80 border border-teal-200/80 transition-all shadow-2xs"
                               title="Hồ sơ năng lực 3 trụ cột"
                             >
-                              <Brain size={13} className="text-teal-700" /> Năng lực
+                              <Brain size={13} className="text-teal-700 shrink-0" />
+                              <span>Năng lực</span>
                             </button>
 
-                            <div className="student-card-actions-secondary flex items-center gap-1">
-                              <Link
-                                to={`/teacher/students/${s._id}`}
-                                className="text-xs font-bold text-amber-950 hover:text-amber-900 flex items-center gap-0.5 bg-amber-50 hover:bg-amber-100/80 border border-amber-200/80 px-2.5 py-1.5 rounded-xl transition-all shadow-2xs"
-                              >
-                                Chi tiết <ChevronRight size={13} className="text-amber-700" />
-                              </Link>
+                            <Link
+                              to={`/teacher/students/${s._id}`}
+                              className="w-full h-9 px-2 rounded-xl text-xs font-bold text-amber-950 hover:text-amber-900 inline-flex items-center justify-center gap-1.5 whitespace-nowrap bg-amber-50 hover:bg-amber-100/80 border border-amber-200/80 transition-all shadow-2xs"
+                            >
+                              <span>Chi tiết</span>
+                              <ChevronRight size={13} className="text-amber-700 shrink-0" />
+                            </Link>
 
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setQuickStudent(s);
-                                  setQuickNoteText(
-                                    s.stats?.hasAssessment ? `Bé ${s.name} đã hoàn thành ${lessons} bài học, độ đúng qua các câu trả lời đạt ${avg}% và tích lũy được ${stars} sao.` : `Gia đình cùng bé ${s.name} ôn lại nội dung đã học bằng một hoạt động ngắn, vui vẻ nhé.`
-                                  );
-                                }}
-                                className="text-xs font-bold text-indigo-900 hover:text-indigo-950 flex items-center gap-1 cursor-pointer bg-indigo-50 hover:bg-indigo-100/80 border border-indigo-200/80 px-2.5 py-1.5 rounded-xl transition-all shadow-2xs"
-                                title="Gửi nhận xét phụ huynh"
-                              >
-                                <Send size={12} className="text-indigo-700" /> Nhận xét
-                              </button>
-                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setQuickStudent(s);
+                                setQuickNoteText(
+                                  s.stats?.hasAssessment ? `Bé ${s.name} đã hoàn thành ${lessons} bài học, độ đúng qua các câu trả lời đạt ${avg}% và tích lũy được ${stars} sao.` : `Gia đình cùng bé ${s.name} ôn lại nội dung đã học bằng một hoạt động ngắn, vui vẻ nhé.`
+                                );
+                              }}
+                              className="w-full h-9 px-2 rounded-xl text-xs font-bold text-indigo-900 hover:text-indigo-950 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer bg-indigo-50 hover:bg-indigo-100/80 border border-indigo-200/80 transition-all shadow-2xs"
+                              title="Gửi nhận xét phụ huynh"
+                            >
+                              <Send size={13} className="text-indigo-700 shrink-0" />
+                              <span>Nhận xét</span>
+                            </button>
                           </div>
                         </div>
                       );
