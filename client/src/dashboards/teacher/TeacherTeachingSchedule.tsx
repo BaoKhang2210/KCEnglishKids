@@ -678,6 +678,35 @@ export const TeacherTeachingSchedule: React.FC = () => {
     return taught.length > 0 ? taught[taught.length - 1] : null;
   }, [bookRoadmap]);
 
+  const activeSlotDynamic = useMemo(() => {
+    if (!scheduleLiveTiming.canTeachNow || !scheduleLiveTiming.activeSlot) return null;
+    const activeSch = filteredMySchedules.find((sch: any) =>
+      (sch.weeklySlots || []).some(
+        (sl: any) =>
+          sl.dayOfWeek === scheduleLiveTiming.activeSlot?.dayOfWeek &&
+          sl.startTime === scheduleLiveTiming.activeSlot?.startTime
+      )
+    ) || filteredMySchedules[0];
+    if (!activeSch) return null;
+    return resolveDynamicSlotLesson(
+      activeSch,
+      scheduleLiveTiming.activeSlot,
+      vietnamDate(),
+      bookRoadmap.lessons,
+      sessions,
+      vietnamDate()
+    );
+  }, [scheduleLiveTiming.canTeachNow, scheduleLiveTiming.activeSlot, filteredMySchedules, bookRoadmap.lessons, sessions]);
+
+  const activeSlotTargetLessonId = useMemo(() => {
+    const activeLes = scheduleLiveTiming.activeSlot?.lesson;
+    return (
+      activeSlotDynamic?.lesson?._id ||
+      nextLessonToTeach?._id ||
+      (typeof activeLes === 'object' && activeLes ? activeLes._id : (typeof activeLes === 'string' ? activeLes : ''))
+    );
+  }, [activeSlotDynamic, nextLessonToTeach, scheduleLiveTiming.activeSlot]);
+
   if (error) return <div className="teacher-error" role="alert">{error}<button onClick={() => window.location.reload()}>Thử lại</button></div>;
   if (loading) {
     return (
@@ -738,19 +767,8 @@ export const TeacherTeachingSchedule: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  const activeSch = filteredMySchedules.find((sch: any) =>
-                    (sch.weeklySlots || []).some((sl: any) => sl.dayOfWeek === scheduleLiveTiming.activeSlot?.dayOfWeek && sl.startTime === scheduleLiveTiming.activeSlot?.startTime)
-                  ) || filteredMySchedules[0];
-                  const dynamicActive = activeSch && scheduleLiveTiming.activeSlot
-                    ? resolveDynamicSlotLesson(activeSch, scheduleLiveTiming.activeSlot, vietnamDate(), bookRoadmap.lessons, sessions, vietnamDate())
-                    : null;
-                  const activeLes = scheduleLiveTiming.activeSlot?.lesson;
-                  const targetLessonId =
-                    dynamicActive?.lesson?._id ||
-                    nextLessonToTeach?._id ||
-                    (typeof activeLes === 'object' && activeLes ? activeLes._id : (typeof activeLes === 'string' ? activeLes : ''));
-                  if (targetLessonId) {
-                    navigate(`/teacher/classes/${effectiveClassId}/sessions/new?lessonId=${targetLessonId}`);
+                  if (activeSlotTargetLessonId) {
+                    navigate(`/teacher/classes/${effectiveClassId}/sessions/new?lessonId=${activeSlotTargetLessonId}`);
                   } else {
                     navigate(`/teacher/classes/${effectiveClassId}/sessions/new`);
                   }
@@ -790,8 +808,18 @@ export const TeacherTeachingSchedule: React.FC = () => {
               <p className="text-sm font-semibold text-emerald-800 mt-0.5">
                 Ca học: <strong>{DAY_LABELS[scheduleLiveTiming.activeSlot?.dayOfWeek]} ({scheduleLiveTiming.activeSlot?.startTime} - {scheduleLiveTiming.activeSlot?.endTime})</strong>
                 {scheduleLiveTiming.activeSlot?.room && ` • Phòng: ${scheduleLiveTiming.activeSlot.room}`}
-                {(scheduleLiveTiming.activeSlot?.lessonTitle || scheduleLiveTiming.activeSlot?.lessonNumber) && (
+                {(activeSlotDynamic?.title || scheduleLiveTiming.activeSlot?.lessonTitle || scheduleLiveTiming.activeSlot?.lessonNumber) && (
                   (() => {
+                    if (activeSlotDynamic?.title) {
+                      const unitLessonPrefix = activeSlotDynamic.unitNumber && activeSlotDynamic.unitLessonNumber
+                        ? `Unit ${activeSlotDynamic.unitNumber} · Lesson ${activeSlotDynamic.unitLessonNumber}`
+                        : `Bài ${activeSlotDynamic.lessonNumber}`;
+                      return (
+                        <strong className="text-emerald-950 ml-1">
+                          • 🎯 {unitLessonPrefix}: {activeSlotDynamic.title}
+                        </strong>
+                      );
+                    }
                     const num = scheduleLiveTiming.activeSlot?.lessonNumber;
                     let title = scheduleLiveTiming.activeSlot?.lessonTitle || (typeof scheduleLiveTiming.activeSlot?.lesson === 'object' ? scheduleLiveTiming.activeSlot?.lesson?.title : '') || '';
                     if (num && title.toLowerCase().startsWith(`bài ${num}:`)) {
@@ -812,18 +840,7 @@ export const TeacherTeachingSchedule: React.FC = () => {
             type="button"
             onClick={() => {
               if (effectiveClassId) {
-                const activeSch = filteredMySchedules.find((sch: any) =>
-                  (sch.weeklySlots || []).some((sl: any) => sl.dayOfWeek === scheduleLiveTiming.activeSlot?.dayOfWeek && sl.startTime === scheduleLiveTiming.activeSlot?.startTime)
-                ) || filteredMySchedules[0];
-                const dynamicActive = activeSch && scheduleLiveTiming.activeSlot
-                  ? resolveDynamicSlotLesson(activeSch, scheduleLiveTiming.activeSlot, vietnamDate(), bookRoadmap.lessons, sessions, vietnamDate())
-                  : null;
-                const activeLes = scheduleLiveTiming.activeSlot?.lesson;
-                const targetLessonId =
-                  dynamicActive?.lesson?._id ||
-                  nextLessonToTeach?._id ||
-                  (typeof activeLes === 'object' && activeLes ? activeLes._id : (typeof activeLes === 'string' ? activeLes : ''));
-                navigate(`/teacher/classes/${effectiveClassId}/sessions/new${targetLessonId ? `?lessonId=${targetLessonId}` : ''}`);
+                navigate(`/teacher/classes/${effectiveClassId}/sessions/new${activeSlotTargetLessonId ? `?lessonId=${activeSlotTargetLessonId}` : ''}`);
               }
             }}
             className="shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-700 text-white font-black text-sm px-6 py-3 transition-all cursor-pointer"
