@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   Mail,
   Phone,
   Lock,
   Eye,
   EyeOff,
-  UserCheck,
   ArrowRight,
   AlertCircle,
   Search,
@@ -45,7 +44,7 @@ export const StudentLoginPage: React.FC = () => {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!identifier.trim()) { setError('Bé hoặc bố mẹ vui lòng nhập Email hoặc SĐT nhé!'); return; }
-    if (!password)           { setError('Vui lòng nhập mật khẩu học tập của bé!'); return; }
+    if (!password)           { setError('Vui lòng nhập mã PIN học tập của bé!'); return; }
     setSubmitting(true); setError(null); sfx.playPop();
     try {
       await loginStudentHome(identifier.trim(), password);
@@ -55,7 +54,7 @@ export const StudentLoginPage: React.FC = () => {
       if (msg.includes('JSON') || msg.includes('Unexpected token') || msg.includes('Failed to fetch')) {
         setError('Không thể kết nối đến máy chủ Backend (Port 5000). Bố mẹ hãy kiểm tra server nhé!');
       } else {
-        setError(msg || 'Email/SĐT hoặc mật khẩu chưa đúng. Bố mẹ kiểm tra lại nhé!');
+        setError(msg || 'Email/SĐT hoặc mã PIN chưa đúng. Bố mẹ kiểm tra lại nhé!');
       }
       sfx.playGentleWrong();
     } finally { setSubmitting(false); }
@@ -77,15 +76,6 @@ export const StudentLoginPage: React.FC = () => {
           <span className="text-2xl">🦁</span>
           <span className="font-black text-amber-950 text-base" style={{ fontFamily: QS }}>KCEnglishKids</span>
         </div>
-
-        <Link
-          to="/teacher/login"
-          className="inline-flex items-center gap-2 bg-white hover:bg-teal-50 text-slate-600 hover:text-teal-800 px-4 py-2 rounded-2xl border-2 border-slate-200 hover:border-teal-300 text-sm font-black transition-all shadow-sm cursor-pointer"
-        >
-          <UserCheck className="w-4 h-4" />
-          <span className="hidden sm:inline">Cổng Giáo Viên</span>
-          <span>→</span>
-        </Link>
       </header>
 
       {/* ══════════════════════════════════════
@@ -217,7 +207,7 @@ export const StudentLoginPage: React.FC = () => {
                   style={{ fontSize: '0.82rem', fontFamily: QS, letterSpacing: '0.05em' }}
                 >
                   <Lock className="w-4 h-4 text-amber-500" />
-                  Mã PIN / Mật khẩu
+                  Mã PIN (4 chữ số)
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-amber-400">
@@ -226,17 +216,18 @@ export const StudentLoginPage: React.FC = () => {
                   <input
                     id="student-pwd"
                     type={showPassword ? 'text' : 'password'}
+                    inputMode="numeric"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Nhập mã PIN hoặc mật khẩu..."
+                    placeholder="Nhập mã PIN 4 chữ số của bé..."
                     className={inputCls}
                     style={{ paddingLeft: '3.2rem', paddingRight: '3.2rem', paddingTop: '0.875rem', paddingBottom: '0.875rem', fontSize: '1.05rem' }}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPwd(!showPassword)}
-                    aria-label="Ẩn hiện mật khẩu"
+                    aria-label="Ẩn hiện mã PIN"
                     className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="w-6 h-6" /> : <Eye className="w-6 h-6" />}

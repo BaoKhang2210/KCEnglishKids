@@ -290,7 +290,7 @@ async function importStudents(rows, room, defaultCode = '3-4') {
     const randomAvatar = ANIMAL_AVATARS[Math.floor(Math.random() * ANIMAL_AVATARS.length)];
     const avatarKey = row.avatar || randomAvatar;
     const avatarUrl = row.avatarUrl || ANIMAL_AVATAR_SYMBOLS[avatarKey] || '/images/symbols/1f981.svg';
-    const child = new User({ role: 'CHILD', name, username: login, dob, pin: rawPin, password: rawPin,
+    const child = new User({ role: 'CHILD', name, username: login, dob, pin: rawPin,
       contact, parentContact: contact, ageGroup: age._id, ageGroupCode: code, assignedClass: room?._id,
       avatar: avatarKey, avatarUrl, status: 'ACTIVE', importKey });
     await child.validate();

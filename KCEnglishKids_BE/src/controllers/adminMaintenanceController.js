@@ -42,7 +42,7 @@ exports.createChild = handler(async (req, res) => {
   const avatarKey = body.avatar || randomAnimalAvatar();
   const avatarUrl = body.avatarUrl || ANIMAL_AVATAR_SYMBOLS[avatarKey] || '/images/symbols/1f981.svg';
   const child = new User({ name: body.name.trim(), role: 'CHILD', username: login, pin: rawPin,
-    password: body.password || rawPin, dob, ageGroup: age._id, ageGroupCode: code, assignedClass: room?._id,
+    dob, ageGroup: age._id, ageGroupCode: code, assignedClass: room?._id,
     avatar: avatarKey, avatarUrl, contact: cleanContact, parentContact: cleanContact,
     ...(body.email ? { email: body.email.trim().toLowerCase() } : {}), status: 'ACTIVE' });
   await I.atomic(async () => {

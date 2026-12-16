@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { UserCheck, Lock, Mail, ArrowLeft, Eye, EyeOff, KeyRound } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { authApi } from '../../services/api';
@@ -159,17 +159,6 @@ export const TeacherLoginPage: React.FC = () => {
   return (
     <div className="staff-workspace min-h-screen bg-teal-50 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 font-sans">
       <div className="sm:mx-auto sm:w-full sm:max-w-xl">
-        {/* Return to Student Portal Link */}
-        <div className="flex items-center justify-between mb-6">
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-1.5 text-xs font-black text-teal-800 hover:text-teal-900 bg-slate-100 hover:bg-white px-3.5 py-1.5 rounded-full border border-teal-200 transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Bé Học Tại Nhà</span>
-          </Link>
-        </div>
-
         {/* Portal Branding */}
         <div className="text-center">
           <div className="w-16 h-16 mx-auto rounded-3xl bg-teal-700 flex items-center justify-center text-white  mb-4 ring-8 ring-teal-100">
