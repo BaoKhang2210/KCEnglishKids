@@ -78,17 +78,23 @@ export interface PracticePlanConfig {
   variantByWordId: Record<string, RoundOneVariant>;
 }
 
-/** Count original questions reached; review requeues must not inflate progress. */
+/** Count original questions completed; review requeues must not inflate progress. */
 export function getOriginalRoundProgress(
   questions: PracticeQuestion[],
   currentIndex: number,
   turn: PracticeQuestion['turn'],
+  completedQuestionId?: string | null,
 ): { current: number; total: number } {
   const originalQuestions = questions.filter((question) => question.turn === turn && !question.isRequeue);
-  const reached = questions.slice(0, currentIndex + 1)
+  const completedBeforeCurrent = questions.slice(0, currentIndex)
     .filter((question) => question.turn === turn && !question.isRequeue).length;
+  const currentQuestion = questions[currentIndex];
+  const currentIsCompleted = !!completedQuestionId
+    && currentQuestion?.id === completedQuestionId
+    && currentQuestion.turn === turn
+    && !currentQuestion.isRequeue;
   return {
-    current: Math.min(originalQuestions.length, Math.max(1, reached)),
+    current: Math.min(originalQuestions.length, completedBeforeCurrent + Number(currentIsCompleted)),
     total: originalQuestions.length,
   };
 }
@@ -484,10 +490,13 @@ export function buildPracticeQuestions(
   _lessonNumber = 1,
   savedVariantByWordId: Record<string, RoundOneVariant> = {},
 ): PracticePlanConfig {
-  const uniqueWords = [...new Map(vocabulary.map((word) => [
-    word._id || (word as any).id || word.english,
-    word,
-  ])).values()];
+  const wordsByMeaning = new Map<string, Vocabulary>();
+  for (const word of vocabulary) {
+    const meaning = vocabularyMeaning(word).trim().replace(/\s+/g, ' ');
+    const key = meaning || word._id || (word as any).id || word.english;
+    if (!wordsByMeaning.has(key)) wordsByMeaning.set(key, word);
+  }
+  const uniqueWords = [...wordsByMeaning.values()];
   if (!uniqueWords.length) return { questions: [], wordMap: {}, variantByWordId: {} };
 
   const wordMap = Object.fromEntries(uniqueWords.map((word) => [

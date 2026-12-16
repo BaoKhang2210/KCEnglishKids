@@ -13,7 +13,6 @@ import { GamesTab, REQUIRED_GAMES_TO_COMPLETE } from '../../games/hub/GamesTab';
 import { GameRunner } from '../../games/core/GameRunner';
 import type { GameId } from '../../games/core/types';
 import { LockedStageDialog } from '../../components/child/lesson/LockedStageDialog';
-import { ParentInfoDrawer } from '../../components/child/lesson/ParentInfoDrawer';
 
 const cache = {
   getItem(key: string) { try { return localStorage.getItem(key); } catch { return null; } },
@@ -38,7 +37,6 @@ export const TopicDetailPage: React.FC = () => {
   const [completedGames, setCompletedGames] = useState<string[]>([]);
   const [activeGameId, setActiveGameId] = useState<GameId | null>(null);
   const [lockedStage, setLockedStage] = useState<1 | 2 | 3 | null>(null);
-  const [showParentDrawer, setShowParentDrawer] = useState(false);
 
   const lockedStageTriggerRef = useRef<HTMLElement | null>(null);
   const stageButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -130,12 +128,16 @@ export const TopicDetailPage: React.FC = () => {
     setActiveStage(stage);
   };
 
-  const handleCompleteStage1 = () => {
-    sfx.playSuccess();
+  const handleStage1CompletionReward = async () => {
     setStage1Completed(true);
     if (topic?._id) {
       cache.setItem(`kc_topic_stage1_${childId}_${topic._id}`, 'true');
     }
+    return true;
+  };
+
+  const handleCompleteStage1 = () => {
+    sfx.playSuccess();
     setActiveStage(2);
   };
 
@@ -158,7 +160,7 @@ export const TopicDetailPage: React.FC = () => {
   };
 
   const titleBarElement = (
-    <div className="w-full flex items-center justify-between gap-2 bg-white/95 backdrop-blur-md px-2.5 sm:px-4 py-1.5 rounded-2xl border-2 border-amber-200/80 shadow-2xs">
+    <div className="w-full flex items-center justify-between gap-2 bg-white/95 backdrop-blur-md px-2.5 sm:px-4 py-1.5 rounded-2xl border-2 border-amber-200/80 shadow-2xs md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
       {/* LEFT: Back button + Topic title */}
       <div className="flex items-center gap-2 min-w-0 max-w-[150px] sm:max-w-[200px] md:max-w-[240px]">
         <button
@@ -188,7 +190,7 @@ export const TopicDetailPage: React.FC = () => {
       </div>
 
       {/* CENTER: 3 Stages */}
-      <div className="flex-1 flex items-center justify-center gap-1 sm:gap-2 px-1 max-w-xl">
+      <div className="flex-1 flex items-center justify-center gap-1 sm:gap-2 px-1 max-w-xl md:flex-none md:justify-self-center">
         {[1, 2, 3].map((stage) => {
           const done = stageCompletedMap[stage - 1];
           const locked = stageLockedMap[stage - 1];
@@ -237,18 +239,6 @@ export const TopicDetailPage: React.FC = () => {
         })}
       </div>
 
-      {/* RIGHT: Parent button */}
-      <div className="flex items-center gap-2 shrink-0">
-        <button
-          onClick={() => { sfx.playPop(); setShowParentDrawer(true); }}
-          aria-label="Thông tin phụ huynh"
-          title="Góc phụ huynh"
-          className="h-10 sm:h-11 min-w-10 sm:min-w-11 px-2 rounded-xl bg-indigo-100 hover:bg-indigo-200 border-2 border-indigo-300 flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs active:scale-95 transition-all shrink-0 text-base"
-        >
-          👨‍👩‍👧
-          <span className="text-[11px] sm:text-xs font-black text-indigo-950 whitespace-nowrap">Phụ huynh</span>
-        </button>
-      </div>
     </div>
   );
 
@@ -276,8 +266,7 @@ export const TopicDetailPage: React.FC = () => {
                 <ExploreSceneStage
                   key={`topic-s1-${topic?._id}`}
                   vocabulary={topicVocabs}
-                  bigQuestion={`What do we learn in ${topic?.englishName || 'this topic'}?`}
-                  storyTitle={topic?.englishName}
+                  onStageComplete={handleStage1CompletionReward}
                   onComplete={handleCompleteStage1}
                 />
               )}
@@ -334,13 +323,6 @@ export const TopicDetailPage: React.FC = () => {
           </div>
         )}
       </ScreenShell>
-
-      <ParentInfoDrawer
-        isOpen={showParentDrawer}
-        onClose={() => setShowParentDrawer(false)}
-        lessonTitle={topic?.englishName}
-        vocabulary={topicVocabs}
-      />
 
       {lockedStage && (
         <LockedStageDialog

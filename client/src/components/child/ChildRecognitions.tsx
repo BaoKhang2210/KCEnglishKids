@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Award, Bell, Flame, Star, Sparkles, Target } from 'lucide-react';
+import { Award, Bell, Flame, Star, Target, Clock3 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { recognitionApi, recognitionDate } from '../../services/recognitionApi';
 import type { ChildRecognition } from '../../services/recognitionApi';
@@ -88,43 +88,38 @@ export function ChildRecognitions({ streakDays }: { streakDays?: number } = {}) 
   };
   const streak = streakDays ?? (user as any)?.streak ?? 1;
   const completedLessons = rewards?.completedLessons ?? 0;
-  const homePracticeStars = rewards?.homePracticeStars ?? 0;
 
   return (
     <section
-      className="relative w-full my-6 overflow-hidden rounded-[32px] sm:rounded-[40px] border-4 border-amber-300 bg-gradient-to-br from-amber-50 via-orange-50/70 to-yellow-50 p-6 sm:p-8 md:p-10 text-slate-900 shadow-xl"
+      className="relative w-full my-6 overflow-hidden rounded-[22px] border-2 border-amber-200 bg-gradient-to-br from-[#FFFDF7] to-[#FEF9E7] p-4 text-slate-900 shadow-[0_6px_18px_rgba(245,158,11,0.08)] sm:p-5"
       aria-label="Góc vinh danh và bảng vàng thành tích của bé"
     >
-      {/* Decorative playful ambient shapes */}
-      <div className="pointer-events-none absolute -right-16 -top-16 h-60 w-60 rounded-full bg-amber-300/30 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-16 -left-16 h-52 w-52 rounded-full bg-yellow-300/30 blur-2xl" />
-
-      {/* TOP HEADER - LARGE, SCREEN-FILLING & CELEBRATORY */}
-      <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b-2 border-amber-200/90 pb-6">
-        <div className="flex items-center gap-4 sm:gap-5">
-          <div className="flex h-16 w-16 sm:h-20 sm:w-20 lg:h-24 lg:w-24 shrink-0 items-center justify-center rounded-3xl border-3 border-amber-300 bg-gradient-to-tr from-amber-400 via-orange-400 to-yellow-300 text-3xl sm:text-4xl lg:text-5xl shadow-lg transform -rotate-3 hover:rotate-0 transition-transform">
+      <header className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-300 bg-gradient-to-br from-amber-300 to-amber-500 text-2xl shadow-sm" aria-hidden="true">
             🏆
           </div>
-          <div>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-amber-950 tracking-tight leading-tight">
-                Góc Vinh Danh Của Bé
-              </h2>
-              <Sparkles className="h-6 w-6 sm:h-8 sm:w-8 text-amber-500 fill-amber-400 animate-pulse shrink-0" />
-            </div>
-            <p className="mt-1 sm:mt-1.5 text-sm sm:text-base md:text-lg font-bold text-amber-900">
-              Bảng vàng ghi nhận nỗ lực xuất sắc & các cột mốc ngôi sao của bé <span className="text-orange-950 font-black underline decoration-amber-400">{user.name}</span> ✨
-            </p>
-          </div>
+          <h2 className="text-2xl font-black leading-tight text-amber-950 sm:text-3xl">
+            Góc Vinh Danh Của Bé
+          </h2>
+          <span className="inline-flex max-w-44 items-center truncate rounded-full border border-amber-200 bg-amber-100 px-3 py-1.5 text-base font-extrabold text-amber-900" title={user.name}>
+            {user.name}
+          </span>
         </div>
 
-        <div className="flex items-center gap-3 flex-wrap self-end md:self-center">
+        <div className="flex flex-wrap items-center gap-2.5">
           {unread.length > 0 && (
             <span
               role="status"
-              className="inline-flex items-center gap-2 rounded-2xl bg-amber-400 px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm md:text-base font-black text-amber-950 shadow-md animate-bounce"
+              className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-100/80 px-3 py-1.5 text-base font-bold text-amber-900"
             >
-              <Bell className="h-4 w-4 sm:h-5 sm:w-5 fill-amber-950" /> {unread.length} Lời Khen Mới
+              <Bell className="h-4 w-4 fill-amber-700 text-amber-700" /> {unread.length} lời khen mới
+            </span>
+          )}
+          {unread.length === 0 && (
+            <span role="status" className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-100/80 px-3 py-1.5 text-base font-bold text-amber-900">
+              <Clock3 className="h-4 w-4 text-amber-700" aria-hidden />
+              {loading ? 'Đang cập nhật bảng vàng' : loadError ? 'Chưa tải được bảng vinh danh' : items.length === 0 ? 'Chờ Thầy Cô công bố Bảng Vàng tuần này' : 'Cúp vinh danh từ Thầy Cô & Nhà Trường'}
             </span>
           )}
           <button
@@ -133,13 +128,13 @@ export function ChildRecognitions({ streakDays }: { streakDays?: number } = {}) 
               sfx.playPop();
               setShowBadgesModal(true);
             }}
-            className="inline-flex items-center gap-2 rounded-2xl border-2 border-amber-300 bg-white px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm md:text-base font-black text-amber-900 shadow-md hover:bg-amber-100 hover:scale-105 active:scale-95 transition-all cursor-pointer"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border-2 border-amber-300 bg-white px-3.5 py-1.5 text-base font-extrabold text-amber-900 shadow-sm transition-colors hover:bg-amber-50 active:scale-95"
           >
-            <Award className="h-4 w-4 sm:h-5 sm:w-5 text-amber-600" />
-            <span>Mở Sổ Huy Hiệu</span>
+            <Award className="h-4 w-4 text-amber-600" />
+            <span>Bộ Sưu Tập</span>
           </button>
         </div>
-      </div>
+      </header>
 
       {loadError && (
         <div className="relative z-10 mt-4 rounded-2xl bg-amber-100/90 p-4 text-sm sm:text-base font-bold text-amber-900 flex items-center justify-between gap-3 shadow-inner">
@@ -261,105 +256,56 @@ export function ChildRecognitions({ streakDays }: { streakDays?: number } = {}) 
         </div>
       )}
 
-      {/* SECTION 2: 4 MASSIVE ACHIEVEMENT & EFFORT CARDS (ALWAYS VISIBLE & 100% ACCURATE REAL DATA) */}
-      <div className="relative z-10 mt-6 space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs sm:text-sm md:text-base font-black uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
-            🌟 Thành Tích & Cấp Độ Nỗ Lực Thực Tế Của Bé
+      {/* Child's own learning milestones; the teacher/school cup cards above stay unchanged. */}
+      <div className="relative z-10 mt-3 grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 md:grid-cols-4">
+        <article className="flex h-full items-start gap-3 rounded-2xl border-2 border-amber-200 bg-white p-3">
+          <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-xl text-green-700" aria-hidden="true">
+            {explorerLevel.icon}
           </span>
-          {items.length === 0 && (
-            <span className="text-xs font-bold text-amber-800 bg-amber-200/80 px-3 py-1 rounded-full">
-              Chờ Thầy Cô công bố Bảng Vàng tuần này 🏆
-            </span>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-          {/* Card 1: Explorer Level */}
-          <div className="rounded-3xl border-3 border-amber-200 bg-white p-5 sm:p-6 shadow-md flex flex-col justify-between hover:shadow-lg transition-shadow">
-            <div className="flex items-center justify-between">
-              <span className="text-4xl sm:text-5xl" aria-hidden="true">{explorerLevel.icon}</span>
-              <span className="rounded-2xl bg-amber-100 px-3 py-1 text-xs sm:text-sm font-black text-amber-900">
-                Level {explorerLevel.level}
-              </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-base font-extrabold uppercase tracking-wide text-amber-900">Level {explorerLevel.level}</span>
+              <span className="truncate text-base font-bold text-slate-600">{explorerLevel.titleEn}</span>
             </div>
-            <div className="mt-4">
-              <p className="text-lg sm:text-xl lg:text-2xl font-black text-slate-900 truncate" title={explorerLevel.title}>
-                {explorerLevel.title}
-              </p>
-              <p className="text-xs sm:text-sm font-bold text-slate-500 truncate mt-0.5">
-                {explorerLevel.titleEn}
-              </p>
-              <div className="mt-3 h-2.5 sm:h-3 w-full overflow-hidden rounded-full bg-amber-100">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-yellow-400 transition-all duration-500"
-                  style={{ width: `${Math.max(10, explorerLevel.progressPercent || 0)}%` }}
-                />
-              </div>
+            <h3 className="text-xl font-black leading-tight text-slate-800" title={explorerLevel.title}>{explorerLevel.title}</h3>
+            <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-amber-100" role="progressbar" aria-label={`Tiến độ ${explorerLevel.title}`} aria-valuenow={explorerLevel.progressPercent || 0} aria-valuemin={0} aria-valuemax={100}>
+              <div className="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 transition-all duration-500" style={{ width: `${Math.max(0, Math.min(100, explorerLevel.progressPercent || 0))}%` }} />
             </div>
           </div>
+        </article>
 
-          {/* Card 2: Streak Flame */}
-          <div className="rounded-3xl border-3 border-orange-200 bg-white p-5 sm:p-6 shadow-md flex flex-col justify-between hover:shadow-lg transition-shadow">
-            <div className="flex items-center justify-between">
-              <div className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-orange-100 text-orange-600">
-                <Flame className="h-7 w-7 fill-orange-500 text-orange-600" />
-              </div>
-              <span className="rounded-2xl bg-orange-100 px-3 py-1 text-xs sm:text-sm font-black text-orange-900">
-                Chuyên Cần
-              </span>
-            </div>
-            <div className="mt-4">
-              <p className="text-2xl sm:text-3xl lg:text-4xl font-black text-orange-600">
-                {streak} Ngày
-              </p>
-              <p className="text-xs sm:text-sm font-bold text-slate-500 mt-0.5">
-                Học liên tục mỗi ngày 🔥
-              </p>
+        <article className="flex h-full items-center gap-3 rounded-2xl border-2 border-orange-200 bg-white p-3">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-600" aria-hidden="true">
+            <Flame className="h-6 w-6 fill-orange-500 text-orange-600" />
+          </span>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-base font-extrabold uppercase tracking-wide text-orange-900">Chuyên cần</span>
+            <p className="text-3xl font-black leading-tight tabular-nums text-orange-600">{streak} ngày</p>
+          </div>
+        </article>
+
+        <article className="flex h-full items-center gap-3 rounded-2xl border-2 border-yellow-300 bg-white p-3">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-yellow-100 text-amber-600" aria-hidden="true">
+            <Star className="h-6 w-6 fill-yellow-400 text-yellow-500" />
+          </span>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-base font-extrabold uppercase tracking-wide text-amber-900">Kho sao</span>
+            <div className="flex items-center gap-1">
+              <span className="text-3xl font-black leading-tight tabular-nums text-amber-900">{totalStars}</span>
+              <Star className="h-4 w-4 fill-amber-500 text-amber-600" aria-hidden="true" />
             </div>
           </div>
+        </article>
 
-          {/* Card 3: Total Stars (Live & includes 5-minute home review) */}
-          <div className="rounded-3xl border-3 border-yellow-300 bg-white p-5 sm:p-6 shadow-md flex flex-col justify-between hover:shadow-lg transition-shadow">
-            <div className="flex items-center justify-between">
-              <div className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-yellow-100 text-amber-600">
-                <Star className="h-7 w-7 fill-yellow-400 text-yellow-500" />
-              </div>
-              <span className="rounded-2xl bg-yellow-100 px-3 py-1 text-xs sm:text-sm font-black text-amber-950">
-                Kho Sao
-              </span>
-            </div>
-            <div className="mt-4">
-              <p className="text-2xl sm:text-3xl lg:text-4xl font-black text-amber-900">
-                {totalStars} ⭐
-              </p>
-              <p className="text-xs sm:text-sm font-bold text-slate-500 mt-0.5 truncate" title={`${homePracticeStars} sao từ ôn tập tại nhà`}>
-                {homePracticeStars > 0 ? `+${homePracticeStars} sao từ ôn tập ở nhà ⚡` : 'Tích lũy từ bài học & rèn luyện'}
-              </p>
-            </div>
+        <article className="flex h-full items-center gap-3 rounded-2xl border-2 border-emerald-200 bg-white p-3">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600" aria-hidden="true">
+            <Target className="h-6 w-6 text-emerald-600" />
+          </span>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-base font-extrabold uppercase tracking-wide text-emerald-900">Bài học</span>
+            <p className="text-3xl font-black leading-tight tabular-nums text-emerald-700">{completedLessons} bài</p>
           </div>
-
-          {/* Card 4: Lessons Completed */}
-          <div className="rounded-3xl border-3 border-emerald-200 bg-white p-5 sm:p-6 shadow-md flex flex-col justify-between hover:shadow-lg transition-shadow">
-            <div className="flex items-center justify-between">
-              <div className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600">
-                <Target className="h-7 w-7 text-emerald-600" />
-              </div>
-              <span className="rounded-2xl bg-emerald-100 px-3 py-1 text-xs sm:text-sm font-black text-emerald-900">
-                Bài Học
-              </span>
-            </div>
-            <div className="mt-4">
-              <p className="text-2xl sm:text-3xl lg:text-4xl font-black text-emerald-700">
-                {completedLessons} Lesson
-              </p>
-              <p className="text-xs sm:text-sm font-bold text-slate-500 mt-0.5">
-                Đã hoàn thành xuất sắc
-              </p>
-            </div>
-          </div>
-        </div>
-
+        </article>
       </div>
 
       {/* BADGES & STICKERS MODAL */}

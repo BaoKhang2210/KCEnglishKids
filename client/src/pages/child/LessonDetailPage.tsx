@@ -10,12 +10,10 @@ import { ExploreSceneStage } from '../../components/child/lesson/ExploreSceneSta
 import { Stage2PracticeFlow } from '../../components/child/lesson/Stage2PracticeFlow';
 import type { Stage2EvidenceAnswer, Stage2ServerReport } from '../../components/child/lesson/stage2ReportTypes';
 import { ScreenShell } from '../../components/layout/ScreenShell';
-import { ParentInfoDrawer } from '../../components/child/lesson/ParentInfoDrawer';
 import { GamesTab, REQUIRED_GAMES_TO_COMPLETE } from '../../games/hub/GamesTab';
 import { GameRunner } from '../../games/core/GameRunner';
 import type { GameId } from '../../games/core/types';
 import { learningOutbox } from '../../services/learningOutbox';
-import { getAvailableLessonGames } from '../../games/registry';
 import { LockedStageDialog } from '../../components/child/lesson/LockedStageDialog';
 import { useActiveLearningTime } from '../../hooks/useActiveLearningTime';
 
@@ -54,7 +52,6 @@ export const LessonDetailPage: React.FC = () => {
   const [lockedStage, setLockedStage] = useState<1 | 2 | 3 | null>(null);
   const lockedStageTriggerRef = useRef<HTMLElement | null>(null);
   const stageButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const [showParentDrawer, setShowParentDrawer] = useState(false);
   const [warmupDue, setWarmupDue] = useState(0);
   const [warmupDismissed, setWarmupDismissed] = useState(false);
 
@@ -224,9 +221,7 @@ export const LessonDetailPage: React.FC = () => {
   const isStage3Completed =
     Boolean(lessonProgress?.stage3Completed) ||
     completedGames.length >= REQUIRED_GAMES_TO_COMPLETE ||
-    cache.getItem(`kc_stage3_${childId}_${id}`) === 'true' ||
-    Boolean(lessonProgress?.stage3Completed) ||
-    isLessonLearned;
+    cache.getItem(`kc_stage3_${childId}_${id}`) === 'true';
 
   const persistStage = async (payload: Record<string, unknown>) => {
     if (!id) return false;
@@ -357,16 +352,20 @@ export const LessonDetailPage: React.FC = () => {
     }
   };
 
-  const handleCompleteStage1 = async () => {
+  const handleStage1CompletionReward = async () => {
     try {
       const saved = await persistStage({stage: 1, visitedWordIds: (lesson?.vocabularyItems || []).map(word => word._id)});
-      if (!saved) return;
+      if (!saved) return false;
     } catch (e) {
       if (import.meta.env.DEV) console.warn('[ProgressService] Error persisting stage 1:', e);
-      return;
+      return false;
     }
-    sfx.playSuccess();
     cache.setItem(`kc_stage1_${childId}_${id}`, 'true');
+    return true;
+  };
+
+  const handleCompleteStage1 = () => {
+    sfx.playSuccess();
     setActiveStage(2);
   };
   const handleCompleteStage2 = async (stats?: { answers: Stage2EvidenceAnswer[]; submissionId?: string }): Promise<Stage2ServerReport | null> => {
@@ -412,7 +411,7 @@ export const LessonDetailPage: React.FC = () => {
 
   // Centered 3-Stage Navigation Bar with clear text labels
   const titleBarElement = (
-    <div className="w-full flex items-center justify-between gap-2 bg-white/95 backdrop-blur-md px-2.5 sm:px-4 py-1.5 rounded-2xl border-2 border-amber-200/80 shadow-2xs">
+    <div className="w-full flex items-center justify-between gap-2 bg-white/95 backdrop-blur-md px-2.5 sm:px-4 py-1.5 rounded-2xl border-2 border-amber-200/80 shadow-2xs md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
       {/* LEFT: Back button + Lesson title */}
       <div className="flex items-center gap-2 min-w-0 max-w-[150px] sm:max-w-[200px] md:max-w-[240px]">
         <button
@@ -438,7 +437,7 @@ export const LessonDetailPage: React.FC = () => {
       </div>
 
       {/* CENTER: 3 Stages with large, readable labels */}
-      <div className="flex-1 flex items-center justify-center gap-1 sm:gap-2 px-1 max-w-xl">
+      <div className="flex-1 flex items-center justify-center gap-1 sm:gap-2 px-1 max-w-xl md:flex-none md:justify-self-center">
         {[1, 2, 3].map((stage) => {
           const done = stageCompletedMap[stage - 1];
           const locked = stageLockedMap[stage - 1];
@@ -488,24 +487,12 @@ export const LessonDetailPage: React.FC = () => {
         })}
       </div>
 
-      {/* RIGHT: Parent button */}
-      <div className="flex items-center gap-2 shrink-0">
-        <button
-          onClick={() => { sfx.playPop(); setShowParentDrawer(true); }}
-          aria-label="Thông tin phụ huynh"
-          title="Góc phụ huynh"
-          className="h-10 sm:h-11 min-w-10 sm:min-w-11 px-2 rounded-xl bg-indigo-100 hover:bg-indigo-200 border-2 border-indigo-300 flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs active:scale-95 transition-all shrink-0 text-base"
-        >
-          👨‍👩‍👧
-          <span className="text-[11px] sm:text-xs font-black text-indigo-950 whitespace-nowrap">Phụ huynh</span>
-        </button>
-      </div>
     </div>
   );
 
   return (
     <>
-    {syncNotice && <div role="status" className="fixed right-3 top-16 z-[200] max-w-[min(24rem,calc(100vw-1.5rem))] rounded-2xl border border-amber-300 bg-amber-50/95 p-3 text-sm font-semibold text-slate-900 shadow-lg backdrop-blur-sm">{syncNotice}{learningOutbox.pending(childId).length > 0 && <button className="ml-2 inline-flex min-h-10 items-center rounded-xl bg-amber-200 px-3 font-black underline" onClick={() => void learningOutbox.retryRejected(childId)}>Đồng bộ lại</button>}</div>}
+    {syncNotice && activeStage === 1 && <div role="status" className="fixed right-3 top-16 z-[200] max-w-[min(24rem,calc(100vw-1.5rem))] rounded-2xl border border-amber-300 bg-amber-50/95 p-3 text-sm font-semibold text-slate-900 shadow-lg backdrop-blur-sm">{syncNotice}{learningOutbox.pending(childId).length > 0 && <button className="ml-2 inline-flex min-h-10 items-center rounded-xl bg-amber-200 px-3 font-black underline" onClick={() => void learningOutbox.retryRejected(childId)}>Đồng bộ lại</button>}</div>}
     <ScreenShell
       completedCount={completedCount}
       titleBar={titleBarElement}
@@ -537,8 +524,7 @@ export const LessonDetailPage: React.FC = () => {
             {activeStage === 1 && (
               <ExploreSceneStage key={childId + ':' + id}
                 vocabulary={lesson.vocabularyItems || []}
-                bigQuestion={(lesson as any)?.bigQuestion || `What do we do in ${lesson.title}?`}
-                storyTitle={lesson.title}
+                onStageComplete={handleStage1CompletionReward}
                 onComplete={handleCompleteStage1}
               />
             )}
@@ -614,30 +600,6 @@ export const LessonDetailPage: React.FC = () => {
       )}
     </ScreenShell>
 
-    {/* Parent Drawer — outside ScreenShell to overlay full screen */}
-    <ParentInfoDrawer
-      isOpen={showParentDrawer}
-      onClose={() => setShowParentDrawer(false)}
-      childId={childId}
-      lessonId={id}
-      lessonTitle={lesson?.title}
-      lessonVietnameseTitle={(lesson as any)?.vietnameseTitle}
-      objectives={lesson?.learningObjectives || []}
-      vocabulary={lesson?.vocabularyItems || []}
-      ageGroupCode={user?.ageGroupCode}
-      stage1Completed={isStage1Completed}
-      stage2Completed={isStage2Completed}
-      stage3Completed={isStage3Completed}
-      activeStage={activeStage}
-      games={getAvailableLessonGames(lesson?.vocabularyItems || [], unitNumber, lessonNumber, plan?.games.map((game: any) => game.id)).map((game) => ({
-        _id: game.id,
-        title: game.title,
-        vietnameseTitle: game.subtitle,
-        activityType: game.category,
-        instructions: game.subtitle,
-        completed: completedGames.includes(game.id),
-      }))}
-    />
     {lockedStage !== null && (
       <LockedStageDialog
         currentStage={isStage1Completed ? (isStage2Completed ? 3 : 2) : 1}

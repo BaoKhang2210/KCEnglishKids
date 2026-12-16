@@ -5,10 +5,8 @@ import {
   ArrowRight,
   RotateCcw,
   Check,
-  Sparkles,
   Hand,
-  BookOpen,
-  Square
+  Star
 } from 'lucide-react';
 import type { Vocabulary } from '../../../types';
 import { playWordAudio, stopWordAudio, sfx } from '../../../utils/audio';
@@ -26,8 +24,7 @@ export const CHE_DO_PHAT_AM_KHI_CHUYEN_THE: 'tu_dong' | 'sau_khi_lat' = 'tu_dong
 
 interface ExploreSceneStageProps {
   vocabulary: Vocabulary[];
-  bigQuestion?: string;
-  storyTitle?: string;
+  onStageComplete: () => Promise<boolean>;
   onComplete: () => void;
 }
 
@@ -146,80 +143,99 @@ const StageProgressBar: React.FC<StageProgressBarProps> = ({
 // ── SUB-COMPONENT 3: MÀN HÌNH HOÀN THÀNH ─────────────────────────────────────
 interface CompletionViewProps {
   totalWords: number;
+  rewardStatus: 'saving' | 'earned' | 'error';
   onContinue: () => void;
+  onRetryReward: () => void;
   onRestart: () => void;
 }
 
 const CompletionView: React.FC<CompletionViewProps> = ({
   totalWords,
+  rewardStatus,
   onContinue,
+  onRetryReward,
   onRestart
 }) => (
   <div className="w-full h-full min-h-0 flex items-center justify-center p-3 animate-fade-in select-none">
-    <div className="w-full max-w-lg bg-gradient-to-b from-slate-900 via-slate-900 to-indigo-950 rounded-3xl border-4 border-amber-400/80 p-5 sm:p-7 text-center shadow-2xl flex flex-col items-center gap-3 text-slate-100">
-      {/* Mascot Koko celebrating */}
-      <div className="relative">
-        <KokoMascot
-          state="celebrating"
-          size="lg"
-          speechBubble="Bé giỏi quá! 🎉"
-          bubblePosition="top"
-          interactive={true}
-        />
-      </div>
-
-      <div className="mt-1">
-        <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 text-xs sm:text-sm font-extrabold mb-1.5">
-          <Sparkles className="w-4 h-4 text-amber-400" />
-          <span>Hoàn thành Chặng 1: Khám phá</span>
+    <article className="flex w-full max-w-2xl flex-col items-center gap-3.5 rounded-[24px] border-2 border-yellow-400 bg-[#17163B] px-5 py-5 text-center text-white shadow-[0_12px_32px_rgba(15,23,42,0.35)] sm:px-8 sm:py-6">
+      <div className="flex flex-wrap items-center justify-center gap-3.5">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-slate-500/60 bg-slate-600/60">
+          <KokoMascot
+            state="celebrating"
+            size="sm"
+            interactive={false}
+          />
         </div>
-        <h2 className="text-xl sm:text-2xl font-black text-white leading-tight">
-          Bé đã khám phá xuất sắc! 🌟
-        </h2>
-        <p className="text-sm sm:text-base font-bold text-slate-300 mt-1">
-          Bé đã làm quen trọn vẹn <span className="text-emerald-400 font-black">{totalWords}</span> từ vựng mới của bài.
-        </p>
+        <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Hoàn thành Chặng 1!</h2>
+        <Star className="h-11 w-11 shrink-0 fill-yellow-300 text-yellow-300 drop-shadow-[0_0_10px_rgba(250,204,21,0.65)] sm:h-14 sm:w-14" aria-label="Một ngôi sao" />
       </div>
 
-      {/* Action buttons: Sang Chặng 2 (Chính) & Học lại (Phụ) */}
-      <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full mt-2">
-        <button
-          type="button"
-          onClick={() => {
-            sfx.playSuccess();
-            onContinue();
-          }}
-          aria-label="Sang Chặng 2 Luyện tập"
-          className="w-full sm:flex-1 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-black text-base sm:text-lg flex items-center justify-center gap-2 shadow-lg hover:scale-103 active:scale-95 transition-all cursor-pointer ring-3 ring-emerald-300/60"
-        >
-          <span>Sang Chặng 2 Luyện tập</span>
-          <ArrowRight className="w-5 h-5 stroke-[3]" />
-        </button>
+      <p className="text-base font-extrabold text-yellow-200 sm:text-lg" role="status" aria-live="polite">
+        {rewardStatus === 'earned'
+          ? 'Bé đã nhận 1 sao từ Chặng 1! ⭐'
+          : rewardStatus === 'saving'
+            ? 'Koko đang ghi nhận ngôi sao cho bé…'
+            : 'Chưa ghi nhận được sao. Bé thử lại nhé!'}
+      </p>
+
+      <div className="inline-flex items-center gap-2.5 rounded-full border border-slate-700 bg-slate-800 px-4 py-2">
+        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+          <Check className="h-4 w-4 stroke-[3.5]" aria-hidden />
+        </span>
+        <span className="text-sm font-extrabold text-white sm:text-base">
+          Đã làm quen <span className="tabular-nums text-emerald-300">{totalWords}</span> từ mới
+        </span>
+      </div>
+
+      <div className="mt-1 flex w-full flex-col items-center gap-3 sm:flex-row">
+        {rewardStatus === 'earned' ? (
+          <button
+            type="button"
+            onClick={() => { sfx.playSuccess(); onContinue(); }}
+            aria-label="Sang Chặng 2 Luyện tập"
+            className="flex min-h-14 w-full flex-1 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-5 py-3 font-display text-lg font-semibold text-white shadow-[0_4px_0_#047857] transition-colors hover:bg-emerald-600 active:translate-y-0.5 sm:text-xl"
+          >
+            Sang Chặng 2 <ArrowRight className="h-6 w-6 stroke-[3]" aria-hidden />
+          </button>
+        ) : rewardStatus === 'error' ? (
+          <button
+            type="button"
+            onClick={onRetryReward}
+            className="flex min-h-14 w-full flex-1 items-center justify-center gap-2 rounded-2xl bg-amber-400 px-5 py-3 font-display text-lg font-semibold text-slate-950 shadow-[0_4px_0_#b45309] transition-colors hover:bg-amber-300 active:translate-y-0.5 sm:text-xl"
+          >
+            Thử lại để nhận sao <RotateCcw className="h-5 w-5" aria-hidden />
+          </button>
+        ) : (
+          <button type="button" disabled className="min-h-14 w-full flex-1 rounded-2xl bg-slate-600 px-5 py-3 font-display text-lg font-semibold text-slate-300 sm:text-xl">
+            Đang ghi nhận sao…
+          </button>
+        )}
 
         <button
           type="button"
           onClick={onRestart}
           aria-label="Học lại từ đầu Chặng 1"
-          className="w-full sm:w-auto py-3.5 px-5 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-amber-300 font-black text-base border-2 border-slate-600 flex items-center justify-center gap-2 shadow-md active:scale-95 transition-all cursor-pointer"
+          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-slate-600 bg-slate-800 px-5 py-3 text-base font-extrabold text-yellow-300 transition-colors hover:bg-slate-700 active:scale-95 sm:w-auto"
         >
-          <RotateCcw className="w-4 h-4 stroke-[2.5]" />
-          <span>Học lại</span>
+          <RotateCcw className="h-5 w-5" aria-hidden />
+          Học lại
         </button>
       </div>
-    </div>
+    </article>
   </div>
 );
 
 // ── COMPONENT CHÍNH: EXPLORE SCENE STAGE (CHẶNG 1 KHÁM PHÁ) ───────────────────
 export const ExploreSceneStage: React.FC<ExploreSceneStageProps> = ({
   vocabulary = [],
-  bigQuestion = 'What do we do at school?',
-  storyTitle,
+  onStageComplete,
   onComplete
 }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
+  const [rewardStatus, setRewardStatus] = useState<'saving' | 'earned' | 'error'>('saving');
+  const rewardAttemptRef = useRef(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [needsGestureHint, setNeedsGestureHint] = useState(false);
   const [imageErrorMap, setImageErrorMap] = useState<Record<string, boolean>>({});
@@ -241,10 +257,6 @@ export const ExploreSceneStage: React.FC<ExploreSceneStageProps> = ({
     }).catch(() => {});
   }, [childId]);
 
-  // §3.4 — Chế độ "Cùng Koko đọc truyện": Koko dẫn chuyện qua từng thẻ (Epic!-style).
-  const [isStorytelling, setIsStorytelling] = useState(false);
-  const storyCancelRef = useRef(false);
-
   // Touch gesture
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
@@ -254,6 +266,22 @@ export const ExploreSceneStage: React.FC<ExploreSceneStageProps> = ({
   const isFirstWord = currentIndex === 0;
   const isLastWord = currentIndex === totalWords - 1;
   const currentTheme = CARD_THEMES[currentIndex % CARD_THEMES.length];
+
+  const recordStageCompletion = useCallback(async () => {
+    if (rewardAttemptRef.current) return;
+    rewardAttemptRef.current = true;
+    setRewardStatus('saving');
+    try {
+      const saved = await onStageComplete();
+      setRewardStatus(saved ? 'earned' : 'error');
+    } catch {
+      setRewardStatus('error');
+    }
+  }, [onStageComplete]);
+
+  useEffect(() => {
+    if (isCompleted) void recordStageCompletion();
+  }, [isCompleted, recordStageCompletion]);
 
   // Kiểm tra cài đặt giảm chuyển động của hệ điều hành
   useEffect(() => {
@@ -269,9 +297,7 @@ export const ExploreSceneStage: React.FC<ExploreSceneStageProps> = ({
   // Cleanup: dừng âm thanh và giải phóng tài nguyên khi unmount
   useEffect(() => {
     return () => {
-      storyCancelRef.current = true;
       stopWordAudio();
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
     };
   }, []);
 
@@ -313,7 +339,7 @@ export const ExploreSceneStage: React.FC<ExploreSceneStageProps> = ({
 
   // Phát âm thanh khi đổi thẻ theo biến cấu hình CHE_DO_PHAT_AM_KHI_CHUYEN_THE
   useEffect(() => {
-    if (isCompleted || !currentWord || isStorytelling) return;
+    if (isCompleted || !currentWord) return;
 
     if (CHE_DO_PHAT_AM_KHI_CHUYEN_THE === 'tu_dong') {
       const timer = setTimeout(() => {
@@ -321,7 +347,7 @@ export const ExploreSceneStage: React.FC<ExploreSceneStageProps> = ({
       }, 200);
       return () => clearTimeout(timer);
     }
-  }, [currentIndex, isCompleted, currentWord, handlePronounce, isStorytelling]);
+  }, [currentIndex, isCompleted, currentWord, handlePronounce]);
 
   // Lật thẻ
   const handleFlipCard = () => {
@@ -389,50 +415,13 @@ export const ExploreSceneStage: React.FC<ExploreSceneStageProps> = ({
     sfx.playPop();
     stopWordAudio();
     setIsCompleted(false);
+    if (rewardStatus !== 'earned') {
+      rewardAttemptRef.current = false;
+      setRewardStatus('saving');
+    }
     setCurrentIndex(0);
     setIsFlipped(false);
     setSlideDirection(null);
-  };
-
-  // §3.4 — Đọc câu dẫn chuyện bằng giọng Anh-Mỹ chậm, rõ (Web Speech TTS).
-  const speakText = (text: string) => new Promise<void>(resolve => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return resolve();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'en-US';
-    utterance.rate = 0.78;
-    utterance.pitch = 1.1;
-    utterance.onend = () => resolve();
-    utterance.onerror = () => resolve();
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
-  });
-
-  const stopStory = () => {
-    storyCancelRef.current = true;
-    stopWordAudio();
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
-    setIsStorytelling(false);
-  };
-
-  const toggleStoryMode = async () => {
-    if (isStorytelling) { stopStory(); return; }
-    sfx.playPop();
-    storyCancelRef.current = false;
-    setIsStorytelling(true);
-    await speakText(`Let's read the story! ${storyTitle || bigQuestion}`);
-    for (let i = 0; i < vocabulary.length; i++) {
-      if (storyCancelRef.current) return;
-      setCurrentIndex(i);
-      setIsFlipped(false);
-      setSlideDirection(i === 0 ? null : 'next');
-      await new Promise(r => setTimeout(r, 260));
-      if (storyCancelRef.current) return;
-      const word = vocabulary[i];
-      await playWordAudio(word.english, word.audioUrl).catch(() => {});
-      await new Promise(r => setTimeout(r, 700));
-    }
-    if (!storyCancelRef.current) await speakText('The end! Great job, little star!');
-    setIsStorytelling(false);
   };
 
   // Điều khiển bằng bàn phím
@@ -504,7 +493,12 @@ export const ExploreSceneStage: React.FC<ExploreSceneStageProps> = ({
     return (
       <CompletionView
         totalWords={totalWords}
+        rewardStatus={rewardStatus}
         onContinue={onComplete}
+        onRetryReward={() => {
+          rewardAttemptRef.current = false;
+          void recordStageCompletion();
+        }}
         onRestart={handleRestart}
       />
     );
@@ -702,31 +696,6 @@ export const ExploreSceneStage: React.FC<ExploreSceneStageProps> = ({
             <ArrowLeft className="w-6 h-6 stroke-[3]" />
           </button>
         )}
-
-        {/* §3.4 — Nút "Cùng Koko đọc truyện" + nhãn gợi ý điều hướng */}
-        <div className="flex-1 flex flex-col items-center justify-center gap-1 min-w-0">
-          <button
-            type="button"
-            onClick={() => void toggleStoryMode()}
-            aria-label={isStorytelling ? 'Dừng Koko kể chuyện' : 'Cùng Koko đọc truyện'}
-            className={`
-              h-11 px-4 rounded-2xl font-black text-xs sm:text-sm flex items-center justify-center gap-2
-              border-2 transition-all cursor-pointer select-none active:scale-95
-              ${isStorytelling
-                ? 'bg-rose-600 border-rose-400 text-white shadow-lg animate-pulse'
-                : 'bg-indigo-900/80 hover:bg-indigo-800 border-indigo-600 text-indigo-100 shadow-md'
-              }
-            `}
-          >
-            {isStorytelling ? <Square className="w-4 h-4 fill-current" /> : <BookOpen className="w-4 h-4" />}
-            <span>{isStorytelling ? 'Dừng truyện' : 'Cùng Koko đọc truyện'}</span>
-          </button>
-          {totalWords > 1 && !isStorytelling && (
-            <span className="text-[11px] font-bold text-slate-400 hidden sm:block">
-              Chạm thẻ để lật • Dùng ⬅️ ➡️
-            </span>
-          )}
-        </div>
 
         {/* Nút Tiếp theo hoặc Hoàn thành */}
         <button

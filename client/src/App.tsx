@@ -75,13 +75,18 @@ const ProtectedAdminRoute: React.FC<{ children: React.ReactNode }> = ({ children
   return <StaffSurface>{children}</StaffSurface>;
 };
 
+const LearningSyncStatus = () => {
+  const { pathname } = useLocation();
+  return <LearningSync hideNotice={pathname.startsWith('/lessons/')} />;
+};
+
 export function App() {
   return (
     <>
-      <LearningSync/>
       <ThemeProvider>
         <RewardProvider>
           <Router>
+          <LearningSyncStatus />
           {/* §2.3.1 — catch any render error instead of a white screen */}
           <ErrorBoundary>
           <Suspense fallback={<div role="status" className="grid min-h-screen place-items-center bg-amber-50 text-slate-800">Đang mở trang…</div>}><Routes>
