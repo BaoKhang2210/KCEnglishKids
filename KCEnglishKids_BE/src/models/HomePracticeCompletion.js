@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const homePracticeCompletionSchema = new mongoose.Schema(
   {
@@ -33,5 +34,7 @@ const homePracticeCompletionSchema = new mongoose.Schema(
 homePracticeCompletionSchema.index({ child: 1, lesson: 1 }, { unique: true, sparse: true });
 homePracticeCompletionSchema.index({ child: 1, date: 1 });
 
-module.exports = mongoose.model('HomePracticeCompletion', homePracticeCompletionSchema);
+class HomePracticeCompletionEntity extends BaseModel {}
+
+module.exports = defineModel('HomePracticeCompletion', homePracticeCompletionSchema, HomePracticeCompletionEntity);
 

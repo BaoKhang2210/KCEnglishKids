@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const auditLogSchema = new mongoose.Schema(
   {
@@ -28,4 +29,6 @@ const auditLogSchema = new mongoose.Schema(
 
 auditLogSchema.index({ createdAt: -1 });
 
-module.exports = mongoose.model('AuditLog', auditLogSchema);
+class AuditLogEntity extends BaseModel {}
+
+module.exports = defineModel('AuditLog', auditLogSchema, AuditLogEntity);

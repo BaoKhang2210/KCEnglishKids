@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const videoReportSchema = new mongoose.Schema(
   {
@@ -16,4 +17,6 @@ const videoReportSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model('VideoReport', videoReportSchema);
+class VideoReportEntity extends BaseModel {}
+
+module.exports = defineModel('VideoReport', videoReportSchema, VideoReportEntity);

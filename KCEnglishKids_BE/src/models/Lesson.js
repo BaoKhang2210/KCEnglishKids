@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const lessonSchema = new mongoose.Schema(
   {
@@ -107,4 +108,14 @@ const lessonSchema = new mongoose.Schema(
 lessonSchema.index({ topic: 1, status: 1, displayOrder: 1 });
 lessonSchema.index({ ageGroupCode: 1, status: 1 });
 
-module.exports = mongoose.model('Lesson', lessonSchema);
+class LessonEntity extends BaseModel {
+  get vocabularyCount() {
+    return Array.isArray(this.vocabularyItems) ? this.vocabularyItems.length : 0;
+  }
+
+  hasVocabulary() {
+    return this.vocabularyCount > 0;
+  }
+}
+
+module.exports = defineModel('Lesson', lessonSchema, LessonEntity);

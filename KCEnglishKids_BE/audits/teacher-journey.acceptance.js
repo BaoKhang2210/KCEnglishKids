@@ -229,7 +229,6 @@ async function verify() {
     assert.equal((await M.ClassRoom.findById(roomId)).completedLessons.length, 1);
     assert.equal((await M.ClassRoom.findById(roomId)).currentLesson.toString(), f.lessons[1]._id.toString());
     assert.deepEqual((await request('/teacher/students')).map(student => [student._id, student.stats.totalStars]), before);
-    assert.ok(!(await require('../src/services/homeworkProposal').studiedLessonIds(await M.ClassRoom.findById(roomId))).includes(String(f.lessons[1]._id)));
   });
   await check('Admin teaching totals agree with class counts beyond the recent-history limit and exclude self-study', async () => {
     const admin = await M.User.create({ name: 'QA Admin', role: 'ADMIN', status: 'ACTIVE' });

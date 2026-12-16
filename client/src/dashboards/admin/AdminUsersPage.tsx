@@ -154,6 +154,12 @@ export const AdminUsersPage: React.FC = () => {
     }
   };
 
+  const normalizePhone = (value: string) => value.trim().replace(/[\s.-]/g, '');
+  const isValidVnPhone = (value: string) => {
+    const cleaned = normalizePhone(value);
+    return !cleaned || /^(0|\+84)(3|5|7|8|9)\d{8}$/.test(cleaned);
+  };
+
   // ── CREATE TEACHER ────────────────────────────────────────────────────────
   const handleCreateTeacher = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -161,8 +167,12 @@ export const AdminUsersPage: React.FC = () => {
       showAlert('error', 'Vui lòng điền đầy đủ các thông tin bắt buộc.');
       return;
     }
+    if (!isValidVnPhone(teacherForm.contact)) {
+      showAlert('error', 'Số điện thoại không hợp lệ (ví dụ: 0901234567 hoặc +84901234567).');
+      return;
+    }
     try {
-      const res = await adminApi.createTeacher({ ...teacherForm, avatar: getRandomAnimal() });
+      const res = await adminApi.createTeacher({ ...teacherForm, contact: normalizePhone(teacherForm.contact), avatar: getRandomAnimal() });
       if (res.success) {
         if (res.credentials?.length) setIssuedCredentials(res.credentials);
         showAlert('success', `Đã tạo tài khoản Giáo viên ${teacherForm.name} thành công!`);
@@ -186,8 +196,12 @@ export const AdminUsersPage: React.FC = () => {
       showAlert('error', 'Mã PIN phải đúng 4 chữ số (0-9).');
       return;
     }
+    if (!isValidVnPhone(childForm.contact)) {
+      showAlert('error', 'Số điện thoại không hợp lệ (ví dụ: 0901234567 hoặc +84901234567).');
+      return;
+    }
     try {
-      const res = await adminApi.createChild({ ...childForm, avatar: getRandomAnimal() });
+      const res = await adminApi.createChild({ ...childForm, contact: normalizePhone(childForm.contact), avatar: getRandomAnimal() });
       if (res.success) {
         if (res.credentials?.length) setIssuedCredentials(res.credentials);
         showAlert('success', `Đã tạo tài khoản Học sinh ${childForm.name} thành công!`);
@@ -217,8 +231,12 @@ export const AdminUsersPage: React.FC = () => {
   const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editUserModal) return;
+    if (!isValidVnPhone(editForm.contact)) {
+      showAlert('error', 'Số điện thoại không hợp lệ (ví dụ: 0901234567 hoặc +84901234567).');
+      return;
+    }
     try {
-      const res = await adminApi.updateUser(editUserModal._id, editForm);
+      const res = await adminApi.updateUser(editUserModal._id, { ...editForm, contact: normalizePhone(editForm.contact) });
       if (res.success) {
         if (res.credentials?.length) setIssuedCredentials(res.credentials);
         showAlert('success', res.message || 'Cập nhật tài khoản thành công!');
@@ -868,18 +886,33 @@ export const AdminUsersPage: React.FC = () => {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                  Mật khẩu khởi tạo *
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={teacherForm.password}
-                  onChange={(e) => setTeacherForm({ ...teacherForm, password: e.target.value })}
-                  placeholder="••••••••"
-                  className="w-full px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-inherit text-sm focus:border-emerald-500 focus:outline-none"
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                    Mật khẩu khởi tạo *
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={teacherForm.password}
+                    onChange={(e) => setTeacherForm({ ...teacherForm, password: e.target.value })}
+                    placeholder="••••••••"
+                    className="w-full px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-inherit text-sm focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                    Số điện thoại (Liên hệ)
+                  </label>
+                  <input
+                    type="tel"
+                    value={teacherForm.contact}
+                    onChange={(e) => setTeacherForm({ ...teacherForm, contact: e.target.value })}
+                    placeholder="0901234567"
+                    className="w-full px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-inherit text-sm focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
               </div>
 
               <div>

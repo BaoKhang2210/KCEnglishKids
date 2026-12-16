@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const languageContentSchema = new mongoose.Schema(
   {
@@ -80,4 +81,6 @@ const languageContentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model('LanguageContent', languageContentSchema);
+class LanguageContentEntity extends BaseModel {}
+
+module.exports = defineModel('LanguageContent', languageContentSchema, LanguageContentEntity);

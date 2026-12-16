@@ -37,12 +37,13 @@ exports.createChild = handler(async (req, res) => {
   const age = await AgeGroup.findOne({ code });
   if (!age) throw I.fail('Nhóm tuổi không hợp lệ.');
   const rawPin = I.pin(body.pin);
+  const cleanContact = I.phone(body.contact);
   const login = await I.username(body.name, body.username);
   const avatarKey = body.avatar || randomAnimalAvatar();
   const avatarUrl = body.avatarUrl || ANIMAL_AVATAR_SYMBOLS[avatarKey] || '/images/symbols/1f981.svg';
   const child = new User({ name: body.name.trim(), role: 'CHILD', username: login, pin: rawPin,
     password: body.password || rawPin, dob, ageGroup: age._id, ageGroupCode: code, assignedClass: room?._id,
-    avatar: avatarKey, avatarUrl, contact: String(body.contact || '').trim(), parentContact: String(body.contact || '').trim(),
+    avatar: avatarKey, avatarUrl, contact: cleanContact, parentContact: cleanContact,
     ...(body.email ? { email: body.email.trim().toLowerCase() } : {}), status: 'ACTIVE' });
   await I.atomic(async () => {
     await child.save();
@@ -56,12 +57,13 @@ exports.createChild = handler(async (req, res) => {
 exports.createTeacher = handler(async (req, res) => {
   const { name, username, email, password, assignedClass, contact } = req.body;
   if (!name?.trim() || !username?.trim() || !email?.trim() || String(password || '').length < 8) throw I.fail('Nhập đầy đủ họ tên, mã đăng nhập, email và mật khẩu ít nhất 8 ký tự.');
+  const cleanContact = I.phone(contact);
   if (await User.exists({ $or: [{ username: username.trim().toLowerCase() }, { email: email.trim().toLowerCase() }] })) throw I.fail('Email hoặc mã đăng nhập đã được sử dụng.');
   const room = assignedClass ? await I.classroom(assignedClass) : null;
   if (room && (room.status === 'COMPLETED' || room.status === 'INACTIVE')) {
     throw I.fail('Không thể phân công giáo viên vào lớp học đã hoàn thành hoặc đã vô hiệu hóa.', 400);
   }
-  const teacher = new User({ role: 'TEACHER', name: name.trim(), username: username.trim().toLowerCase(), email: email.trim().toLowerCase(), password, contact, status: 'ACTIVE', avatar: req.body.avatar || randomAnimalAvatar() });
+  const teacher = new User({ role: 'TEACHER', name: name.trim(), username: username.trim().toLowerCase(), email: email.trim().toLowerCase(), password, contact: cleanContact, status: 'ACTIVE', avatar: req.body.avatar || randomAnimalAvatar() });
   await I.atomic(async () => {
     await teacher.save();
     try { if (room) await I.syncTeacher(room, teacher._id); }
@@ -87,7 +89,7 @@ exports.updateUser = handler(async (req, res) => {
     }
   }
   if (has(body, 'name')) { if (!String(body.name).trim()) throw I.fail('Họ tên không được để trống.'); user.name = body.name.trim(); }
-  if (has(body, 'contact')) user.contact = String(body.contact || '').trim();
+  if (has(body, 'contact')) user.contact = I.phone(body.contact);
   if (has(body, 'dob')) user.dob = I.parseDob(body.dob);
   if (has(body, 'status')) {
     if (!['ACTIVE', 'INACTIVE', 'LOCKED'].includes(body.status)) throw I.fail('Trạng thái không hợp lệ.');

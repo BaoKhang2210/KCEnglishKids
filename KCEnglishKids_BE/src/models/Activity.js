@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const activityOptionSchema = new mongoose.Schema({
   id: {
@@ -174,4 +175,16 @@ const activitySchema = new mongoose.Schema(
 activitySchema.index({ lesson: 1, status: 1, order: 1 });
 activitySchema.index({ ageGroupCode: 1, status: 1 });
 
-module.exports = mongoose.model('Activity', activitySchema);
+class ActivityEntity extends BaseModel {
+  get totalQuestions() {
+    return Array.isArray(this.questions) && this.questions.length > 0
+      ? this.questions.length
+      : Number(this.questionCount) || 0;
+  }
+
+  get maxPossibleScore() {
+    return this.totalQuestions * (this.pointsPerQuestion || 10);
+  }
+}
+
+module.exports = defineModel('Activity', activitySchema, ActivityEntity);

@@ -1,0 +1,36 @@
+# Version control & IDE
+.git
+.github
+.agents
+.qoder
+.rules
+.tmp
+.local-backups
+
+# Dependencies & build caches (installed fresh inside Docker)
+node_modules
+client/node_modules
+client/dist
+client/.vite
+KCEnglishKids_BE/node_modules
+
+# Secrets & local env files (injected at runtime via docker-compose / env_file)
+.env
+.env.*
+KCEnglishKids_BE/.env
+KCEnglishKids_BE/.env.*
+client/.env
+client/.env.*
+
+# Logs, docs, backups, scratch artifacts
+*.log
+*.docx
+/KCEnglishKids_Architecture.jpg
+/KCEnglishKids_Architecture.png
+docs
+scratch
+tasks
+workflows
+KCEnglishKids_BE/data_backup
+KCEnglishKids_BE/tests
+KCEnglishKids_BE/audits

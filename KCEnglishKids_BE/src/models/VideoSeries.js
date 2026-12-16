@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const videoSeriesSchema = new mongoose.Schema(
   {
@@ -33,4 +34,6 @@ const videoSeriesSchema = new mongoose.Schema(
 videoSeriesSchema.index({ level: 1, source: 1, isPublished: 1, order: 1 });
 videoSeriesSchema.index({ ageMin: 1, ageMax: 1, isPublished: 1 });
 
-module.exports = mongoose.model('VideoSeries', videoSeriesSchema);
+class VideoSeriesEntity extends BaseModel {}
+
+module.exports = defineModel('VideoSeries', videoSeriesSchema, VideoSeriesEntity);

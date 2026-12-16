@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 // Append-only editions. Latest revision (including a revocation) is authoritative.
 const schema = new mongoose.Schema({
   child: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
@@ -22,4 +23,6 @@ const schema = new mongoose.Schema({
 schema.index({ child: 1, revision: -1 }, { unique: true });
 schema.index({ teacher: 1, operationId: 1 }, { unique: true });
 schema.index({ classroom: 1, createdAt: -1 });
-module.exports = mongoose.model('HomePracticePlan', schema);
+class HomePracticePlanEntity extends BaseModel {}
+
+module.exports = defineModel('HomePracticePlan', schema, HomePracticePlanEntity);

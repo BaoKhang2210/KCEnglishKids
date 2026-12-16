@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const mediaSchema = new mongoose.Schema(
   {
@@ -53,4 +54,6 @@ const mediaSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model('Media', mediaSchema);
+class MediaEntity extends BaseModel {}
+
+module.exports = defineModel('Media', mediaSchema, MediaEntity);

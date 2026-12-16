@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 // One document per (child, unit) — written when the child completes EVERY lesson
 // of the unit. Rewards are granted here (automatic, server-side) and the client
@@ -52,4 +53,6 @@ const unitCompletionSchema = new mongoose.Schema(
 unitCompletionSchema.index({ child: 1, unit: 1 }, { unique: true });
 unitCompletionSchema.index({ child: 1, completedAt: -1 });
 
-module.exports = mongoose.model('UnitCompletion', unitCompletionSchema);
+class UnitCompletionEntity extends BaseModel {}
+
+module.exports = defineModel('UnitCompletion', unitCompletionSchema, UnitCompletionEntity);

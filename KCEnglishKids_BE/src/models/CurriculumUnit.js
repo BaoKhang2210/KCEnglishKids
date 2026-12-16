@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const curriculumUnitSchema = new mongoose.Schema(
   {
@@ -84,4 +85,6 @@ const curriculumUnitSchema = new mongoose.Schema(
 curriculumUnitSchema.index({ bookNumber: 1, unitNumber: 1 }, { unique: true });
 curriculumUnitSchema.index({ ageGroupCode: 1, unitNumber: 1 });
 
-module.exports = mongoose.model('CurriculumUnit', curriculumUnitSchema);
+class CurriculumUnitEntity extends BaseModel {}
+
+module.exports = defineModel('CurriculumUnit', curriculumUnitSchema, CurriculumUnitEntity);

@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const ageGroupSchema = new mongoose.Schema(
   {
@@ -44,4 +45,6 @@ const ageGroupSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model('AgeGroup', ageGroupSchema);
+class AgeGroupEntity extends BaseModel {}
+
+module.exports = defineModel('AgeGroup', ageGroupSchema, AgeGroupEntity);

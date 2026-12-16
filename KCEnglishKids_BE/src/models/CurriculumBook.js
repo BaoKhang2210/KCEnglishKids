@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const curriculumBookSchema = new mongoose.Schema(
   {
@@ -37,4 +38,6 @@ const curriculumBookSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model('CurriculumBook', curriculumBookSchema);
+class CurriculumBookEntity extends BaseModel {}
+
+module.exports = defineModel('CurriculumBook', curriculumBookSchema, CurriculumBookEntity);

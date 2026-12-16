@@ -4,6 +4,16 @@ const vocabulary = learningArt.vocabulary as Record<string, { english: string; u
 const symbols = learningArt.symbols as Record<string, string>;
 export const artKey = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 export const wordArt = (word: string) => vocabulary[artKey(word)];
+export function resolveVocabImageUrl(vocab?: { english?: string; imageUrl?: string } | null): string {
+  if (!vocab) return '';
+  const rawUrl = vocab.imageUrl || '';
+  const key = vocab.english ? artKey(vocab.english) : '';
+  const isGenericBookFallback = rawUrl === '/images/vocabulary/book-v1.svg' && key && key !== 'book' && key !== 'books';
+  if (!rawUrl || rawUrl.startsWith('data:image/svg+xml') || isGenericBookFallback) {
+    return (vocab.english ? wordArt(vocab.english)?.url : '') || rawUrl;
+  }
+  return rawUrl;
+}
 export const symbolArt = (symbol: string) => symbols[symbol];
 export const topicArt = (slug?: string) => slug ? (learningArt.topics as Record<string, { url: string }>)[slug]?.url : undefined;
 

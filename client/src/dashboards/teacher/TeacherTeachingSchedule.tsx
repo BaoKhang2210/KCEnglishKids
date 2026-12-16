@@ -983,19 +983,26 @@ export const TeacherTeachingSchedule: React.FC = () => {
               return (
                 <div
                   key={day.dayIndex}
-                  className={`flex flex-col rounded-2xl border p-4 transition-all ${day.isToday
-                      ? 'border-teal-500 bg-teal-50/30 ring-2 ring-teal-500/20'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
+                  className={`flex flex-col rounded-2xl border p-4 transition-all shadow-2xs ${day.isToday
+                      ? 'border-teal-500 bg-gradient-to-b from-teal-50/80 via-white to-emerald-50/40 ring-2 ring-teal-500/25 shadow-sm'
+                      : day.dateString < vietnamDate()
+                        ? 'border-slate-200 bg-slate-50/50 hover:border-slate-300'
+                        : 'border-indigo-200/80 bg-gradient-to-b from-indigo-50/30 via-white to-white hover:border-indigo-300'
                     }`}
                 >
                   {/* Day Header */}
-                  <div className="mb-3 border-b border-slate-100 pb-2.5 flex items-center justify-between">
+                  <div className={`mb-3 rounded-xl px-3 py-2 flex items-center justify-between ${day.isToday
+                      ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-xs'
+                      : day.dateString < vietnamDate()
+                        ? 'bg-slate-100/90 text-slate-700'
+                        : 'bg-indigo-50/80 text-indigo-950 border border-indigo-100'
+                    }`}>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">{day.dayName}</span>
-                      <span className="text-base font-black text-slate-900">{day.formattedDate}</span>
+                      <span className={`text-xs font-extrabold uppercase tracking-wider ${day.isToday ? 'text-teal-100' : day.dateString < vietnamDate() ? 'text-slate-500' : 'text-indigo-700'}`}>{day.dayName}</span>
+                      <span className={`text-base font-black ${day.isToday ? 'text-white' : 'text-slate-900'}`}>{day.formattedDate}</span>
                     </div>
                     {day.isToday && (
-                      <span className="rounded-full bg-teal-700 px-2.5 py-0.5 text-[11px] font-black text-white uppercase tracking-wider shrink-0">
+                      <span className="rounded-full bg-white/20 border border-white/30 px-2.5 py-0.5 text-[11px] font-black text-white uppercase tracking-wider shrink-0">
                         Hôm nay
                       </span>
                     )}
@@ -1045,20 +1052,33 @@ export const TeacherTeachingSchedule: React.FC = () => {
                           ? (/^phòng/i.test(slot.room.trim()) ? slot.room.trim() : `Phòng ${slot.room.trim()}`)
                           : '';
 
+                        const slotCardTone = isCancelled
+                          ? 'bg-gradient-to-br from-amber-50 to-orange-50/70 border-amber-300 text-amber-950'
+                          : isSlotOpenToTeach
+                            ? 'bg-gradient-to-br from-emerald-50 via-teal-50/70 to-white border-emerald-400 text-emerald-950 shadow-xs'
+                            : effectiveLesson.isTaught
+                              ? 'bg-gradient-to-br from-emerald-50/90 to-teal-50/50 border-emerald-300 text-emerald-950'
+                              : effectiveLesson.isUnheld
+                                ? 'bg-slate-50 border-slate-200 text-slate-700'
+                                : `${theme.bg} ${theme.text} ${theme.border}`;
+
                         return (
                           <div
                             key={fIdx}
-                            className={`rounded-xl border p-3 text-xs font-bold ${theme.bg} ${theme.text} ${theme.border} space-y-2`}
+                            className={`rounded-xl border p-3 text-xs font-bold ${slotCardTone} space-y-2`}
                           >
                             {/* Row 1: Time + Unit/Lesson badge on one clean non-wrapping line */}
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-black text-slate-900 text-xs whitespace-nowrap">
+                              <span className="inline-flex items-center gap-1.5 font-black text-slate-900 text-xs whitespace-nowrap">
+                                <span className={`h-2 w-2 rounded-full ${isSlotOpenToTeach ? 'bg-emerald-500 animate-pulse' : effectiveLesson.isTaught ? 'bg-emerald-500' : effectiveLesson.isUnheld ? 'bg-slate-400' : 'bg-indigo-500'}`} />
                                 {slot.startTime} – {slot.endTime}
                               </span>
                               {unitBadgeText && (
                                 <span className={`text-[10px] font-black px-2 py-0.5 rounded-md whitespace-nowrap shrink-0 ${effectiveLesson.isUnheld
-                                    ? 'bg-slate-200 text-slate-700 border border-slate-300'
-                                    : 'bg-white/90 border border-current'
+                                    ? 'bg-slate-200/80 text-slate-700 border border-slate-300'
+                                    : effectiveLesson.isTaught || isSlotOpenToTeach
+                                      ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                                      : 'bg-indigo-100 text-indigo-900 border border-indigo-300'
                                   }`}>
                                   {unitBadgeText}
                                 </span>
@@ -1076,14 +1096,21 @@ export const TeacherTeachingSchedule: React.FC = () => {
                             {/* Row 3: Lesson info (only when not redundant with cancellation box) */}
                             {!(isCancelled && matchedSession) && (
                               <div className="pt-1.5 border-t border-black/10">
-                                <p className="text-[10px] uppercase tracking-wider opacity-75 font-black">
+                                <p className={`text-[10px] uppercase tracking-wider font-black ${effectiveLesson.isTaught
+                                    ? 'text-emerald-700'
+                                    : effectiveLesson.isUnheld
+                                      ? 'text-amber-700'
+                                      : day.dateString === vietnamDate()
+                                        ? 'text-teal-700'
+                                        : 'text-indigo-700'
+                                  }`}>
                                   {effectiveLesson.isTaught
                                     ? '✓ Đã dạy'
                                     : effectiveLesson.isUnheld
-                                      ? 'Buổi chưa tổ chức'
+                                      ? '⏰ Buổi chưa tổ chức'
                                       : day.dateString === vietnamDate()
-                                        ? 'Bài học hôm nay'
-                                        : 'Bài học dự kiến'}
+                                        ? '🎯 Bài học hôm nay'
+                                        : '📘 Bài học dự kiến'}
                                 </p>
                                 <p className="font-black text-slate-900 text-xs mt-0.5 leading-snug" title={`${lessonDisplayTitle}${effectiveLesson.vietnameseTitle ? ` (${effectiveLesson.vietnameseTitle})` : ''}`}>
                                   {effectiveLesson.isUnheld
@@ -1204,17 +1231,17 @@ export const TeacherTeachingSchedule: React.FC = () => {
                             return (
                               <div
                                 key={s._id}
-                                className="rounded-xl border p-3 transition-all border-teal-200 bg-white hover:border-teal-300 space-y-1.5"
+                                className="rounded-xl border p-3 transition-all border-emerald-300/90 bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/50 hover:border-emerald-400 space-y-1.5 shadow-2xs"
                               >
                                 <div className="flex items-center justify-between gap-2">
                                   {uInfo.label ? (
-                                    <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-200 text-[10px] font-black whitespace-nowrap">
+                                    <span className="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-900 border border-indigo-200 text-[10px] font-black whitespace-nowrap">
                                       {uInfo.label}
                                     </span>
                                   ) : (
-                                    <span className="text-xs font-black text-teal-800">Đã dạy</span>
+                                    <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 text-[10px] font-black">✓ Đã dạy</span>
                                   )}
-                                  <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap">
+                                  <span className="text-[11px] font-bold text-slate-600 bg-white/80 px-2 py-0.5 rounded-md border border-slate-200/80 whitespace-nowrap">
                                     {s.startedAt
                                       ? new Date(s.startedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false })
                                       : '—'}
@@ -1223,15 +1250,15 @@ export const TeacherTeachingSchedule: React.FC = () => {
                                 <h5 className="text-xs font-black text-slate-900 truncate" title={lessonTitle}>
                                   {lessonTitle}
                                 </h5>
-                                <div className="flex items-center justify-between text-xs font-semibold text-slate-600 pt-1 border-t border-slate-100">
-                                  <span>{scoreCount} bé tham gia</span>
+                                <div className="flex items-center justify-between text-xs font-semibold text-slate-700 pt-1 border-t border-emerald-100">
+                                  <span>👥 {scoreCount} bé tham gia</span>
                                   {stars !== undefined && (
-                                    <span className="font-bold text-amber-700">⭐ {stars} sao</span>
+                                    <span className="font-black text-amber-900 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-md text-[11px]">⭐ {stars} sao</span>
                                   )}
                                 </div>
                                 <Link
                                   to={`/teacher/classroom-sessions/${s._id}/summary`}
-                                  className="block text-center rounded-lg bg-teal-50 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-100 transition-colors"
+                                  className="block text-center rounded-lg bg-teal-600 hover:bg-teal-700 py-1.5 text-xs font-black text-white transition-colors shadow-2xs"
                                 >
                                   Xem nhật ký buổi dạy
                                 </Link>

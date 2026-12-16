@@ -1,7 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const M = require('../src/models');
-const proposal = require('../src/services/homeworkProposal');
 const access = require('../src/services/teacherAccess');
 const teacher = require('../src/controllers/teacherController');
 const id = n => String(n).padStart(24, '0');
@@ -14,27 +13,6 @@ async function invoke(handler, body = {}) {
   await handler({ user: { _id: id(3), role: 'TEACHER' }, body, params: {}, query: {} }, res, value => { error = value; });
   return { error, data, status };
 }
-
-test('individual homework uses attendance, completed learning and live observations; absence alone is insufficient', async t => {
-  t.mock.method(M.ClassroomSession, 'find', filter => {
-    assert.equal(filter.classroom, room._id); assert.equal(filter.status, 'COMPLETED');
-    return query([{ lesson: id(4), studentScores: [{ student: child._id, attendance: 'ABSENT' }] }, { lesson: id(5), studentScores: [{ student: child._id, attendance: 'PRESENT' }] }]);
-  });
-  t.mock.method(M.Progress, 'find', filter => { assert.equal(filter.completed, true); return query([id(6)]); });
-  t.mock.method(M.LearningObservation, 'find', filter => { assert.equal(filter.voidedAt, null); assert.equal(filter.classroom, room._id); return query([id(7)]); });
-  assert.deepEqual(await proposal.studiedLessonIds(room, child), [id(5), id(6), id(7)]);
-  assert.deepEqual(await proposal.studiedLessonIds(room, null), [id(4), id(5)]);
-});
-
-test('no evidence offers no invented first lesson, and proposal enforces active age-matched content', async t => {
-  t.mock.method(M.ClassroomSession, 'find', () => query([]));
-  t.mock.method(M.Lesson, 'find', filter => {
-    assert.deepEqual(filter._id.$in, []); assert.equal(filter.status, 'ACTIVE'); assert.equal(filter.ageGroupCode, '3-4'); return query([]);
-  });
-  t.mock.method(M.Lesson, 'findById', () => assert.fail('no lesson may be invented'));
-  const result = await proposal.proposal({ ...room, completedLessons: [] }, null);
-  assert.equal(result.available, false); assert.equal(result.lessonId, ''); assert.deepEqual(result.items, []);
-});
 
 test('schedule omits stale assignments after a class changes teacher and inactive classrooms', async t => {
   t.mock.method(access, 'classroomIds', async () => [room._id]);

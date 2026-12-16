@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+const { BaseModel, defineModel } = require('../core');
 
 const userSchema = new mongoose.Schema(
   {
@@ -152,16 +153,36 @@ userSchema.pre('save', async function () {
   }
 });
 
-// Method to verify password
-userSchema.methods.matchPassword = async function (enteredPassword) {
-  if (!this.password) return false;
-  return await bcrypt.compare(enteredPassword, this.password);
-};
+class UserEntity extends BaseModel {
+  async matchPassword(enteredPassword) {
+    if (!this.password) return false;
+    return bcrypt.compare(enteredPassword, this.password);
+  }
 
-// Method to verify PIN
-userSchema.methods.matchPin = async function (enteredPin) {
-  if (!this.pin) return false;
-  return await bcrypt.compare(enteredPin, this.pin);
-};
+  async matchPin(enteredPin) {
+    if (!this.pin) return false;
+    return bcrypt.compare(enteredPin, this.pin);
+  }
 
-module.exports = mongoose.model('User', userSchema);
+  isChild() {
+    return this.role === 'CHILD';
+  }
+
+  isTeacher() {
+    return this.role === 'TEACHER';
+  }
+
+  isAdmin() {
+    return this.role === 'ADMIN';
+  }
+
+  toPublicProfile() {
+    return this.toSafeObject(['password', 'pin', 'importKey', 'recoverySecret']);
+  }
+
+  static findActiveByRole(role, filter = {}) {
+    return this.find({ role, status: 'ACTIVE', ...filter });
+  }
+}
+
+module.exports = defineModel('User', userSchema, UserEntity);

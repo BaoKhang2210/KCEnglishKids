@@ -42,6 +42,7 @@ import type { SentencePattern } from './SentenceTeachingPage';
 import { getSentenceIllustration } from '../../utils/sentenceIllustrations';
 import { getPreschoolTprGesture } from '../../utils/tprGestures';
 import { compareLessons } from '../../utils/curriculumLessons';
+import { resolveVocabImageUrl } from '../../utils/learningArt';
 
 type AnswerMap = Record<string, 'CORRECT' | 'INCORRECT' | 'NOT_ANSWERED'>;
 type ViewTab = 'warmup' | 'presentation' | 'sentences' | 'games' | 'wrapup';
@@ -98,7 +99,7 @@ export const LiveSessionPage: React.FC = () => {
   const [scoringStudent, setScoringStudent] = useState<StudentSessionScore | null>(null);
   const [spotlightStudent, setSpotlightStudent] = useState<StudentSessionScore | null>(null);
   const [spotlightPromptOverride, setSpotlightPromptOverride] = useState<string | null>(null);
-  const [isPickingRandom, setIsPickingRandom] = useState(false);
+  const [, setIsPickingRandom] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [showWarn, setShowWarn] = useState(false);
@@ -370,7 +371,7 @@ export const LiveSessionPage: React.FC = () => {
                   english: v.english || v.word || 'Word',
                   vietnamese: v.vietnamese || '',
                   pronunciation: v.pronunciation || '',
-                  imageUrl: v.imageUrl || makeSvgUri('⭐', '#FED7AA', v.english || 'Word'),
+                  imageUrl: resolveVocabImageUrl({ english: v.english || v.word, imageUrl: v.imageUrl }) || makeSvgUri('⭐', '#FED7AA', v.english || 'Word'),
                   audioUrl: v.audioUrl || ''
                 }))
               );
@@ -481,7 +482,7 @@ export const LiveSessionPage: React.FC = () => {
         english: v.english || v.word || 'Word',
         vietnamese: v.vietnamese || '',
         pronunciation: v.pronunciation || '',
-        imageUrl: v.imageUrl || makeSvgUri('📖', '#FEF08A', v.english || 'Word'),
+        imageUrl: resolveVocabImageUrl({ english: v.english || v.word, imageUrl: v.imageUrl }) || makeSvgUri('📖', '#FEF08A', v.english || 'Word'),
         audioUrl: v.audioUrl || ''
       }));
     }
@@ -1617,142 +1618,29 @@ export const LiveSessionPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Right 4 Cols: Warm-up Rewards, Spotlight Student, Vocab/Pattern/Student Quick List */}
-            <div className="flex min-h-0 flex-col gap-2 overflow-y-auto lg:col-span-4">
-              {/* Quick Whole-Class & Random Call Actions */}
-              <div className="rounded-2xl border border-white/10 bg-slate-900/90 p-3 shrink-0">
-                <h3 className="text-xs font-black text-orange-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                  <Flame size={15} /> Thưởng sao ôn bài cũ
-                </h3>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => handleAwardWholeClass(1)}
-                    className="flex items-center justify-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-extrabold text-xs py-2.5 px-3 rounded-xl active:scale-95 transition-all cursor-pointer"
-                  >
-                    <Star size={15} className="fill-white" />
-                    <span>Cả lớp +1 ⭐</span>
-                  </button>
-
-                  <button
-                    onClick={pickRandomStudent}
-                    disabled={isPickingRandom}
-                    className="flex items-center justify-center gap-1.5 bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-xs py-2.5 px-3 rounded-xl active:scale-95 transition-all cursor-pointer disabled:opacity-50"
-                  >
-                    <Shuffle size={14} />
-                    <span>{isPickingRandom ? 'Đang chọn…' : '🎲 Gọi ngẫu nhiên'}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Quick Jump List: Student list for Freeze Dance, or Vocab/Patterns of preceding lesson */}
-              <div className="flex min-h-0 flex-1 flex-col rounded-2xl border border-white/10 bg-slate-900/90 p-3">
-                <div className="flex items-center justify-between mb-2 pb-1 border-b border-white/10 shrink-0">
-                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                    {warmupSection === 'freeze-dance'
-                      ? `Thưởng sao từng bé (${scores.length})`
-                      : warmupSection === 'vocab'
-                      ? `Từ vựng bài trước (${warmupVocabList.length})`
-                      : `Mẫu câu bài trước (${warmupPatterns.length})`}
-                  </h4>
-                  <span className="text-[10px] text-amber-300 font-bold truncate max-w-[120px]">
-                    {warmupSection === 'freeze-dance' ? '🧊 Freeze Dance' : previousLesson?.title || 'Bài trước'}
-                  </span>
-                </div>
-
-                {warmupSection === 'freeze-dance' ? (
-                  <div className="min-h-0 flex-1 grid grid-cols-1 sm:grid-cols-2 gap-1 content-start overflow-y-auto pr-0.5">
-                    {scores.map((sc) => {
-                      const student = sc.student as User;
-                      const sid = typeof sc.student === 'string' ? sc.student : student?._id || '';
-                      const sName = student?.name || 'Học sinh';
-                      return (
-                        <div
-                          key={sid}
-                          className="flex items-center justify-between gap-1 px-2 py-1 rounded-lg bg-white/5 border border-white/10 hover:border-cyan-400/40 transition-colors"
-                        >
-                          <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                            <span className="text-xs font-bold text-white truncate">{sName}</span>
-                            <span className="text-[10px] font-black text-amber-300 shrink-0">⭐{sc.stars}</span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              void applyScore(sid, { stars: 1 }, 'custom', `🧊 ${sName} đứng im xuất sắc trong Freeze Dance! +1 ⭐`);
-                              showToast(`⭐ +1 Sao cho ${sName}!`);
-                            }}
-                            className="px-1.5 py-0.5 rounded bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-[10px] cursor-pointer active:scale-95 shrink-0"
-                          >
-                            +1⭐
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : warmupSection === 'vocab' ? (
-                  <div className="grid min-h-0 grid-cols-2 gap-2 overflow-y-auto pr-1">
-                    {warmupVocabList.length === 0 && <p className="col-span-2 py-4 text-center text-xs text-slate-400">Chưa có từ vựng để ôn</p>}
-                    {warmupVocabList.map((item, idx) => {
-                      const isCur = idx === currentWarmupIndex;
-                      return (
-                        <button
-                          key={item._id || idx}
-                          onClick={() => {
-                            sfx.playPop();
-                            setCurrentWarmupIndex(idx);
-                            setIsWarmupRevealed(false);
-                          }}
-                          className={`flex items-center gap-2 p-2 rounded-xl text-left transition-all ${
-                            isCur
-                              ? 'bg-orange-500 text-white font-bold ring-2 ring-orange-300'
-                              : 'bg-white/5 hover:bg-white/10 text-slate-300'
-                          }`}
-                        >
-                          <span className="text-base">{item.imageUrl?.includes('data:') ? '📖' : '🔤'}</span>
-                          <div className="truncate">
-                            <p className="text-xs font-bold truncate">{item.english}</p>
-                            <p className="text-[10px] opacity-75 truncate">{item.vietnamese}</p>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="min-h-0 space-y-2 overflow-y-auto pr-1">
-                    {warmupPatterns.length === 0 ? (
-                      <p className="text-center py-6 text-xs text-slate-400 italic">
-                        Bài trước chưa tạo mẫu câu riêng
-                      </p>
-                    ) : (
-                      warmupPatterns.map((pat, idx) => {
-                        const isCur = idx === currentWarmupPatternIndex;
-                        return (
-                          <button
-                            key={pat._id || idx}
-                            onClick={() => {
-                              sfx.playPop();
-                              setCurrentWarmupPatternIndex(idx);
-                              setIsWarmupPatternRevealed(false);
-                            }}
-                            className={`w-full flex items-center gap-2.5 p-2.5 rounded-xl text-left transition-all ${
-                              isCur
-                                ? 'bg-teal-600 text-white font-bold ring-2 ring-teal-300'
-                                : 'bg-white/5 hover:bg-white/10 text-slate-300'
-                            }`}
-                          >
-                            <img src={getSentenceIllustration(pat.english)} alt="" className="w-9 h-9 object-contain shrink-0" />
-                            <div className="truncate min-w-0 flex-1">
-                              <p className="text-xs font-bold truncate">{pat.english}</p>
-                              <p className="text-[10px] opacity-75 truncate">{pat.vietnamese}</p>
-                            </div>
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
+            {/* Right Col: Student Quick Panel (Đồng bộ với phần dạy từ vựng & mẫu câu) */}
+            <StudentQuickPanel
+              title={warmupSection === 'freeze-dance' ? 'Thưởng sao Freeze Dance' : 'Gọi ôn & Thưởng sao'}
+              icon={<Flame size={16} className="text-orange-400" />}
+              accent="amber"
+              scores={scores}
+              onApplyScore={(sid, opts) => {
+                const sRow = scores.find(s => (typeof s.student === 'string' ? s.student : s.student._id) === sid);
+                const sName = sRow && typeof sRow.student === 'object' ? sRow.student.name : 'Bé';
+                const reason = warmupSection === 'freeze-dance'
+                  ? `🧊 ${sName} đứng im xuất sắc trong Freeze Dance! +1 ⭐`
+                  : undefined;
+                void applyScore(sid, opts, reason ? 'custom' : undefined, reason);
+                showToast(`⭐ +${opts.stars || 1} Sao cho ${sName}!`);
+              }}
+              onSpotlightStudent={(sc) => {
+                setSpotlightPromptOverride(null);
+                setSpotlightStudent(sc);
+              }}
+              onAwardWholeClass={handleAwardWholeClass}
+              onPickRandom={pickRandomStudent}
+              callLabel={warmupSection === 'patterns' ? 'Gọi đọc câu' : warmupSection === 'freeze-dance' ? 'Gọi bé' : 'Gọi ôn'}
+            />
           </div>
         )}
 
@@ -2241,7 +2129,7 @@ export const LiveSessionPage: React.FC = () => {
                   }`}
                 >
                   <span>🎯</span>
-                  <span>Trò Chơi Theo Bài ({session.activities?.length || 0})</span>
+                  <span>Trò Chơi Theo Bài ({session.activities?.length || 5})</span>
                 </button>
                 <button
                   type="button"

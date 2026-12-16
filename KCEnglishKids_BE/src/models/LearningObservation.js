@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 const schema = new mongoose.Schema({
   child: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   classroom: { type: mongoose.Schema.Types.ObjectId, ref: 'ClassRoom', required: true },
@@ -23,4 +24,6 @@ schema.index({ teacher: 1, operationId: 1 }, { unique: true });
 schema.index({ child: 1, voidedAt: 1, observedAt: -1 });
 schema.index({ classroom: 1, lesson: 1 });
 schema.index({ classroom: 1, unitKey: 1, voidedAt: 1, observedAt: -1 });
-module.exports = mongoose.model('LearningObservation', schema);
+class LearningObservationEntity extends BaseModel {}
+
+module.exports = defineModel('LearningObservation', schema, LearningObservationEntity);

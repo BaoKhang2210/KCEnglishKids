@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const topicSchema = new mongoose.Schema(
   {
@@ -74,4 +75,6 @@ const topicSchema = new mongoose.Schema(
 
 topicSchema.index({ ageGroupCodes: 1, status: 1, displayOrder: 1 });
 
-module.exports = mongoose.model('Topic', topicSchema);
+class TopicEntity extends BaseModel {}
+
+module.exports = defineModel('Topic', topicSchema, TopicEntity);

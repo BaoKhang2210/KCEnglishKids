@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 // ─── Mastery Level Constants ──────────────────────────────────────────────────
 // Export so controllers and frontend-sync can use the same thresholds
@@ -118,6 +119,17 @@ vocabularyMasterySchema.pre('save', function () {
   this.lastReviewedAt = new Date();
 });
 
-module.exports = mongoose.model('VocabularyMastery', vocabularyMasterySchema);
+class VocabularyMasteryEntity extends BaseModel {
+  isMastered() {
+    return (this.masteryLevel || 0) >= 3;
+  }
+
+  get accuracyPercent() {
+    const attempts = this.attemptCount || 0;
+    return attempts > 0 ? Math.round(((this.correctCount || 0) / attempts) * 100) : null;
+  }
+}
+
+module.exports = defineModel('VocabularyMastery', vocabularyMasterySchema, VocabularyMasteryEntity);
 module.exports.MASTERY_CONFIG = MASTERY_CONFIG;
 module.exports.calculateMasteryLevel = calculateMasteryLevel;

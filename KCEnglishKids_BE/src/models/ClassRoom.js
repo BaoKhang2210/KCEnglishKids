@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { TEACHING_STATUSES, normalizeClassName } = require('../services/classroomRules');
+const { BaseModel, defineModel } = require('../core');
 
 const classRoomSchema = new mongoose.Schema(
   {
@@ -86,7 +87,30 @@ classRoomSchema.pre('validate', function () {
 classRoomSchema.index({ normalizedName: 1 }, { unique: true, name: 'unique_normalized_class_name' });
 classRoomSchema.index({ teacher: 1 }, { name: 'one_teacher_per_current_class', partialFilterExpression: { status: { $in: ['ACTIVE', 'UPCOMING'] } } });
 
-const ClassRoomModel = mongoose.model('ClassRoom', classRoomSchema);
+class ClassRoomEntity extends BaseModel {
+  get studentCount() {
+    return Array.isArray(this.students) ? this.students.length : 0;
+  }
+
+  hasStudent(studentId) {
+    const target = String(studentId?._id || studentId || '');
+    return (this.students || []).some((id) => String(id?._id || id) === target);
+  }
+
+  isTeachingStatus() {
+    return TEACHING_STATUSES.includes(this.status);
+  }
+
+  isCompleted() {
+    return this.status === 'COMPLETED';
+  }
+
+  isGraduatingAge() {
+    return this.ageGroupCode === '5-6';
+  }
+}
+
+const ClassRoomModel = defineModel('ClassRoom', classRoomSchema, ClassRoomEntity);
 
 // Ensure legacy unique 1-teacher-1-class index is dropped if it exists in MongoDB
 mongoose.connection.once('open', () => {

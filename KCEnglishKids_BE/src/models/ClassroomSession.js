@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 // Per-student score record within a classroom session
 const studentScoreSchema = new mongoose.Schema({
@@ -159,4 +160,22 @@ classroomSessionSchema.index({ teacher: 1, createdAt: -1 });
 classroomSessionSchema.index({ classroom: 1 }, { unique: true, partialFilterExpression: { status: 'LIVE' }, name: 'one_live_session_per_class' });
 classroomSessionSchema.index({ teacher: 1 }, { unique: true, partialFilterExpression: { status: 'LIVE' }, name: 'one_live_session_per_teacher' });
 
-module.exports = mongoose.model('ClassroomSession', classroomSessionSchema);
+class ClassroomSessionEntity extends BaseModel {
+  isLive() {
+    return this.status === 'LIVE';
+  }
+
+  isCompleted() {
+    return this.status === 'COMPLETED';
+  }
+
+  isCancelled() {
+    return this.status === 'CANCELLED';
+  }
+
+  get attendedCount() {
+    return (this.studentScores || []).filter((s) => s.attendance === 'PRESENT' || s.attendance === 'LATE').length;
+  }
+}
+
+module.exports = defineModel('ClassroomSession', classroomSessionSchema, ClassroomSessionEntity);

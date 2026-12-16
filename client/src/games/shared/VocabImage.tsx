@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { Vocabulary } from '../../types';
 import { isTransparentImage } from '../core/targetSelector';
-import { wordArt } from '../../utils/learningArt';
+import { resolveVocabImageUrl } from '../../utils/learningArt';
 
 interface VocabImageProps {
   vocab: Vocabulary;
@@ -17,7 +17,7 @@ export const VocabImage: React.FC<VocabImageProps> = ({
   alt,
 }) => {
   const [failedUrl, setFailedUrl] = useState('');
-  const src = !vocab.imageUrl || vocab.imageUrl.startsWith('data:image/svg+xml') ? wordArt(vocab.english)?.url || vocab.imageUrl : vocab.imageUrl;
+  const src = resolveVocabImageUrl(vocab);
   if (!src || failedUrl === src) {
     return (
       <span className={`inline-flex items-center justify-center text-3xl ${className}`} aria-hidden>

@@ -331,18 +331,18 @@ export const SessionSummaryPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Table: Fully responsive and fitted to width, no horizontal scroll needed */}
-            <div className="w-full overflow-hidden">
+            {/* Table: Responsive with horizontal scroll fallback on narrow viewports */}
+            <div className="w-full overflow-x-auto">
               <table className="w-full text-left text-xs sm:text-sm border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
-                    <th className="py-3 px-3 text-center rounded-l-xl w-14">Hạng</th>
-                    <th className="py-3 px-3">Học sinh</th>
-                    <th className="py-3 px-3">Chuyên cần</th>
-                    <th className="py-3 px-3 text-center">Đúng / Sai</th>
-                    <th className="py-3 px-3 text-center">Chính xác</th>
-                    <th className="py-3 px-3 text-center">Sao thưởng</th>
-                    <th className="py-3 px-3 rounded-r-xl text-center">Đánh giá</th>
+                  <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-600 font-bold uppercase tracking-wider text-[11px] whitespace-nowrap">
+                    <th className="py-3 px-2 text-center rounded-l-xl w-11">Hạng</th>
+                    <th className="py-3 px-2">Học sinh</th>
+                    <th className="py-3 px-2">Chuyên cần</th>
+                    <th className="py-3 px-2 text-center">Đúng / Sai</th>
+                    <th className="py-3 px-2 text-center">Chính xác</th>
+                    <th className="py-3 px-2 text-center">Sao thưởng</th>
+                    <th className="py-3 px-2 rounded-r-xl text-center">Đánh giá</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
@@ -365,7 +365,7 @@ export const SessionSummaryPage: React.FC = () => {
                         }`}
                       >
                         {/* Rank Badge */}
-                        <td className="py-3.5 px-3 text-center">
+                        <td className="py-3 px-2 text-center">
                           {rank === 1 ? (
                             <span className="inline-flex items-center justify-center h-7 w-7 rounded-full bg-gradient-to-tr from-amber-400 to-yellow-300 text-slate-950 font-black text-xs shadow-xs">
                               🥇
@@ -388,8 +388,8 @@ export const SessionSummaryPage: React.FC = () => {
                         </td>
 
                         {/* Student Name & Avatar */}
-                        <td className="py-3.5 px-3">
-                          <div className="flex items-center gap-2.5">
+                        <td className="py-3 px-2">
+                          <div className="flex items-center gap-2 min-w-0">
                             <StudentAvatar student={stu} size="sm" />
                             <span className="font-extrabold text-slate-900 truncate">
                               {name}
@@ -398,12 +398,12 @@ export const SessionSummaryPage: React.FC = () => {
                         </td>
 
                         {/* Attendance Chip */}
-                        <td className="py-3.5 px-3">
+                        <td className="py-3 px-2 whitespace-nowrap">
                           <AttendanceBadge attendance={(sc as any).attendance || 'PRESENT'} />
                         </td>
 
                         {/* Correct / Incorrect Counters */}
-                        <td className="py-3.5 px-3 text-center">
+                        <td className="py-3 px-2 text-center whitespace-nowrap">
                           {isAbsent ? (
                             <span className="text-slate-400">—</span>
                           ) : (
@@ -419,7 +419,7 @@ export const SessionSummaryPage: React.FC = () => {
                         </td>
 
                         {/* Accuracy Percentage */}
-                        <td className="py-3.5 px-3 text-center">
+                        <td className="py-3 px-2 text-center whitespace-nowrap">
                           {isAbsent || ans === 0 ? (
                             <span className="text-slate-400">—</span>
                           ) : (
@@ -438,18 +438,18 @@ export const SessionSummaryPage: React.FC = () => {
                         </td>
 
                         {/* Stars Pill Badge */}
-                        <td className="py-3.5 px-3 text-center">
+                        <td className="py-3 px-2 text-center whitespace-nowrap">
                           {isAbsent ? (
                             <span className="text-slate-400">—</span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 font-black px-3 py-1 rounded-xl bg-amber-50 text-amber-900 border border-amber-300 shadow-2xs text-xs">
+                            <span className="inline-flex items-center gap-1 font-black px-2.5 py-1 rounded-xl bg-amber-50 text-amber-900 border border-amber-300 shadow-2xs text-xs">
                               ⭐ {sc.stars} sao
                             </span>
                           )}
                         </td>
 
                         {/* Status / Assessment Badge */}
-                        <td className="py-3.5 px-3 text-center">
+                        <td className="py-3 px-2 text-center whitespace-nowrap">
                           {isAbsent ? (
                             <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-500">
                               Vắng mặt
@@ -581,7 +581,7 @@ export const SessionSummaryPage: React.FC = () => {
                     <span>Hoạt động theo bài</span>
                   </span>
                   <span className="font-black text-purple-950 px-2.5 py-1 rounded-xl bg-white border border-purple-200">
-                    {session.activities?.length || 0} hoạt động
+                    {session.activities?.length ? `${session.activities.length} hoạt động` : '5 hoạt động tự động'}
                   </span>
                 </div>
 

@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const videoFavoriteSchema = new mongoose.Schema(
   {
@@ -10,4 +11,6 @@ const videoFavoriteSchema = new mongoose.Schema(
 
 videoFavoriteSchema.index({ child: 1, series: 1 }, { unique: true });
 
-module.exports = mongoose.model('VideoFavorite', videoFavoriteSchema);
+class VideoFavoriteEntity extends BaseModel {}
+
+module.exports = defineModel('VideoFavorite', videoFavoriteSchema, VideoFavoriteEntity);

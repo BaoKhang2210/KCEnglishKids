@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const childClientStateSchema = new mongoose.Schema(
   {
@@ -34,5 +35,7 @@ const childClientStateSchema = new mongoose.Schema(
   { timestamps: true, minimize: false }
 );
 
-module.exports = mongoose.model('ChildClientState', childClientStateSchema);
+class ChildClientStateEntity extends BaseModel {}
+
+module.exports = defineModel('ChildClientState', childClientStateSchema, ChildClientStateEntity);
 

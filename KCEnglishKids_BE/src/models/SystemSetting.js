@@ -1,4 +1,5 @@
 ﻿const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const systemSettingSchema = new mongoose.Schema(
   {
@@ -48,4 +49,6 @@ const systemSettingSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model('SystemSetting', systemSettingSchema);
+class SystemSettingEntity extends BaseModel {}
+
+module.exports = defineModel('SystemSetting', systemSettingSchema, SystemSettingEntity);

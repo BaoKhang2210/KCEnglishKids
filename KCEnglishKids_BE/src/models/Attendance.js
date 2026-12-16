@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const attendanceRecordSchema = new mongoose.Schema(
   {
@@ -43,4 +44,6 @@ const attendanceSchema = new mongoose.Schema(
 
 attendanceSchema.index({ classroom: 1, date: 1 }, { unique: true });
 
-module.exports = mongoose.model('Attendance', attendanceSchema);
+class AttendanceEntity extends BaseModel {}
+
+module.exports = defineModel('Attendance', attendanceSchema, AttendanceEntity);

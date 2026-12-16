@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const progressSchema = new mongoose.Schema(
   {
@@ -105,4 +106,14 @@ const progressSchema = new mongoose.Schema(
 progressSchema.index({ child: 1, lesson: 1 }, { unique: true });
 progressSchema.index({ child: 1, topic: 1 });
 
-module.exports = mongoose.model('Progress', progressSchema);
+class ProgressEntity extends BaseModel {
+  get weakVocabularyCount() {
+    return Array.isArray(this.weakVocabulary) ? this.weakVocabulary.length : 0;
+  }
+
+  hasWeakVocabulary() {
+    return this.weakVocabularyCount > 0;
+  }
+}
+
+module.exports = defineModel('Progress', progressSchema, ProgressEntity);

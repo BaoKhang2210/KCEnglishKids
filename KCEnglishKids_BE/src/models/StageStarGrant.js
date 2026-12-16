@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const schema = new mongoose.Schema({
   child: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
@@ -11,4 +12,6 @@ const schema = new mongoose.Schema({
 schema.index({ child: 1, lesson: 1, stage: 1 }, { unique: true });
 schema.index({ child: 1, submissionId: 1 }, { unique: true });
 
-module.exports = mongoose.model('StageStarGrant', schema);
+class StageStarGrantEntity extends BaseModel {}
+
+module.exports = defineModel('StageStarGrant', schema, StageStarGrantEntity);

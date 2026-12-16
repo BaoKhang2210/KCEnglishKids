@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const quizAnswerSchema = new mongoose.Schema(
   {
@@ -43,4 +44,10 @@ const videoProgressSchema = new mongoose.Schema(
 videoProgressSchema.index({ child: 1, episode: 1 }, { unique: true });
 videoProgressSchema.index({ child: 1, completed: 1, updatedAt: -1 });
 
-module.exports = mongoose.model('VideoProgress', videoProgressSchema);
+class VideoProgressEntity extends BaseModel {
+  isEpisodeCompleted() {
+    return Boolean(this.completed || this.completedAt);
+  }
+}
+
+module.exports = defineModel('VideoProgress', videoProgressSchema, VideoProgressEntity);

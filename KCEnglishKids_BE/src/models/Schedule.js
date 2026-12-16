@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const scheduleSchema = new mongoose.Schema({
   classroom: {
@@ -74,4 +75,10 @@ const scheduleSchema = new mongoose.Schema({
 scheduleSchema.pre('validate', function () {
   require('../services/scheduleRules').validateSlots(this.weeklySlots, this.effectiveFrom, this.effectiveTo);
 });
-module.exports = mongoose.model('Schedule', scheduleSchema);
+class ScheduleEntity extends BaseModel {
+  hasSlotForDay(dayOfWeek) {
+    return (this.weeklySlots || []).some((slot) => Number(slot.dayOfWeek) === Number(dayOfWeek));
+  }
+}
+
+module.exports = defineModel('Schedule', scheduleSchema, ScheduleEntity);

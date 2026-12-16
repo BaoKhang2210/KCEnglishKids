@@ -43,12 +43,19 @@ const durationMin = (s?: ClassroomSession) => {
   return mins > 0 ? mins : 1;
 };
 
+const stripUnitLessonPrefix = (value?: string) =>
+  String(value || '')
+    .replace(/^(?:Unit\s+\d+\s*[-·:]\s*)?(?:Lesson|Bài)\s+\d+\s*[:\-–]\s*/i, '')
+    .trim();
+
 const getSessionDisplayTitle = (s: ClassroomSession, lesson: any) => {
   if (s.status === 'CANCELLED' && s.cancellationReason) {
     return `Báo nghỉ: ${cleanReason(s.cancellationReason)}`;
   }
   if (lesson?.title) {
-    return lesson.vietnameseTitle ? `${lesson.title} — ${lesson.vietnameseTitle}` : lesson.title;
+    const cleanTitle = stripUnitLessonPrefix(lesson.title) || lesson.title;
+    const cleanVi = stripUnitLessonPrefix(lesson.vietnameseTitle);
+    return cleanVi ? `${cleanTitle} — ${cleanVi}` : cleanTitle;
   }
   return (s.title || 'Buổi học trên lớp').replace(/^Buổi\s+\d+\s*:\s*/i, '');
 };

@@ -1,0 +1,71 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: kc-english-mongo
+    restart: unless-stopped
+    ports:
+      - "${MONGO_PORT:-27017}:27017"
+    volumes:
+      - kc_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  backend:
+    build:
+      context: .
+      dockerfile: KCEnglishKids_BE/Dockerfile
+    image: kc-english-backend:latest
+    container_name: kc-english-backend
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 5000
+      MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/kcenglishkids}
+      JWT_SECRET: ${JWT_SECRET:-change-this-to-a-long-random-secret-key-min-32-chars}
+      AI_PROVIDER: ${AI_PROVIDER:-local}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+    ports:
+      - "${BACKEND_PORT:-5000}:5000"
+    volumes:
+      - kc_be_snapshots:/app/KCEnglishKids_BE/.local-backups
+
+  frontend:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    image: kc-english-frontend:latest
+    container_name: kc-english-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+
+  # One-off database seed helper:
+  #   docker compose --profile seed run --rm seed
+  seed:
+    image: kc-english-backend:latest
+    container_name: kc-english-seed
+    profiles: ["seed"]
+    restart: "no"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/kcenglishkids}
+      JWT_SECRET: ${JWT_SECRET:-change-this-to-a-long-random-secret-key-min-32-chars}
+    command: ["npm", "run", "seed"]
+
+volumes:
+  kc_mongo_data:
+  kc_be_snapshots:

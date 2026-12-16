@@ -528,15 +528,14 @@ export function ClassRecognitionsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold text-slate-500 mr-1 uppercase tracking-wider">Thời gian:</span>
-            
+
             <button
               type="button"
               onClick={() => { setKind('WEEK'); setDate(currentPeriodDate('WEEK')); setNotice(''); }}
-              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                kind === 'WEEK' && date === currentPeriodDate('WEEK')
-                  ? 'bg-indigo-600 text-white shadow-2xs'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
+              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-1.5 ${kind === 'WEEK' && date === currentPeriodDate('WEEK')
+                ? 'bg-indigo-600 text-white shadow-2xs'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
             >
               <Calendar size={14} />
               <span>Tuần này</span>
@@ -545,11 +544,10 @@ export function ClassRecognitionsPage() {
             <button
               type="button"
               onClick={() => { setKind('WEEK'); setDate(previousPeriodDate('WEEK')); setNotice(''); }}
-              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                kind === 'WEEK' && date === previousPeriodDate('WEEK')
-                  ? 'bg-indigo-600 text-white shadow-2xs'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
+              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-1.5 ${kind === 'WEEK' && date === previousPeriodDate('WEEK')
+                ? 'bg-indigo-600 text-white shadow-2xs'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
             >
               <span>Tuần trước</span>
             </button>
@@ -557,11 +555,10 @@ export function ClassRecognitionsPage() {
             <button
               type="button"
               onClick={() => { setKind('MONTH'); setDate(currentPeriodDate('MONTH')); setNotice(''); }}
-              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                kind === 'MONTH' && date === currentPeriodDate('MONTH')
-                  ? 'bg-indigo-600 text-white shadow-2xs'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
+              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-1.5 ${kind === 'MONTH' && date === currentPeriodDate('MONTH')
+                ? 'bg-indigo-600 text-white shadow-2xs'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
             >
               <Award size={14} />
               <span>Tháng này</span>
@@ -570,11 +567,10 @@ export function ClassRecognitionsPage() {
             <button
               type="button"
               onClick={() => { setKind('MONTH'); setDate(previousPeriodDate('MONTH')); setNotice(''); }}
-              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                kind === 'MONTH' && date === previousPeriodDate('MONTH')
-                  ? 'bg-indigo-600 text-white shadow-2xs'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
+              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-1.5 ${kind === 'MONTH' && date === previousPeriodDate('MONTH')
+                ? 'bg-indigo-600 text-white shadow-2xs'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
             >
               <span>Tháng trước</span>
             </button>
@@ -604,8 +600,8 @@ export function ClassRecognitionsPage() {
                 {classesLoading
                   ? 'Đang tải lớp học…'
                   : classes[0]
-                  ? `Lớp: ${classes[0].name}`
-                  : 'Chưa có lớp đang giảng dạy'}
+                    ? `Lớp: ${classes[0].name}`
+                    : 'Chưa có lớp đang giảng dạy'}
               </div>
             ) : (
               <select
@@ -1020,8 +1016,8 @@ export function ClassRecognitionsPage() {
               </div>
             </div>
 
-            {/* Compact Full-Fit Table (No Horizontal Dragging Needed) */}
-            <div className="rounded-2xl border border-slate-200 overflow-hidden">
+            {/* Responsive Table with horizontal scroll fallback */}
+            <div className="rounded-2xl border border-slate-200 overflow-x-auto">
               <table className="w-full text-left text-xs sm:text-sm border-collapse">
                 <thead className="bg-slate-50/90 border-b border-slate-200 text-slate-600 uppercase font-black tracking-wider text-[11px]">
                   <tr>
@@ -1052,11 +1048,10 @@ export function ClassRecognitionsPage() {
                       return (
                         <tr
                           key={row.child || idx}
-                          className={`transition-colors ${
-                            isGold
-                              ? 'bg-amber-50/40 hover:bg-amber-50/70 font-bold'
-                              : 'hover:bg-slate-50/80'
-                          }`}
+                          className={`transition-colors ${isGold
+                            ? 'bg-amber-50/40 hover:bg-amber-50/70 font-bold'
+                            : 'hover:bg-slate-50/80'
+                            }`}
                         >
                           {/* 1. Hạng / Huy hiệu */}
                           <td className="py-2.5 px-3 text-center">
@@ -1134,17 +1129,16 @@ export function ClassRecognitionsPage() {
                           {/* 8. Danh Hiệu Mầm Non */}
                           <td className="py-2.5 px-2 text-center">
                             {row.awardTitle ? (
-                              <span className={`px-2.5 py-1 rounded-lg font-black text-[11px] shadow-2xs inline-flex items-center gap-1.5 ${
-                                row.winner || row.awardCategory === 'CHAMPION'
-                                  ? 'bg-amber-400 text-amber-950 shadow-xs'
-                                  : row.awardCategory === 'ATTENDANCE' || row.isPerfectAttendance
+                              <span className={`px-2.5 py-1 rounded-lg font-black text-[11px] shadow-2xs inline-flex items-center gap-1.5 ${row.winner || row.awardCategory === 'CHAMPION'
+                                ? 'bg-amber-400 text-amber-950 shadow-xs'
+                                : row.awardCategory === 'ATTENDANCE' || row.isPerfectAttendance
                                   ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
                                   : row.awardCategory === 'HOME'
-                                  ? 'bg-indigo-100 text-indigo-900 border border-indigo-200'
-                                  : row.awardCategory === 'LEARNER'
-                                  ? 'bg-sky-100 text-sky-900 border border-sky-200'
-                                  : 'bg-teal-50 text-teal-800 border border-teal-200'
-                              }`}>
+                                    ? 'bg-indigo-100 text-indigo-900 border border-indigo-200'
+                                    : row.awardCategory === 'LEARNER'
+                                      ? 'bg-sky-100 text-sky-900 border border-sky-200'
+                                      : 'bg-teal-50 text-teal-800 border border-teal-200'
+                                }`}>
                                 <span>{row.awardSymbol}</span>
                                 <span>{row.awardTitle}</span>
                               </span>

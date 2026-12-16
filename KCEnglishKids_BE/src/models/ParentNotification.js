@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const parentNotificationSchema = new mongoose.Schema(
   {
@@ -120,4 +121,14 @@ parentNotificationSchema.index({ teacher: 1, createdAt: -1 });
 parentNotificationSchema.index({ child: 1, createdAt: -1 });
 parentNotificationSchema.index({ sourceKey: 1 }, { unique: true, partialFilterExpression: { sourceKey: { $type: 'string' } } });
 
-module.exports = mongoose.model('ParentNotification', parentNotificationSchema);
+class ParentNotificationEntity extends BaseModel {
+  isReadByParent() {
+    return Boolean(this.isRead || this.readAt);
+  }
+
+  hasReplies() {
+    return Array.isArray(this.replies) && this.replies.length > 0;
+  }
+}
+
+module.exports = defineModel('ParentNotification', parentNotificationSchema, ParentNotificationEntity);

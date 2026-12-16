@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 const schema = new mongoose.Schema({
   className: { type: String, default: 'Toàn trường' },
   kind: { type: String, enum: ['WEEK', 'MONTH'], required: true },
@@ -24,4 +25,6 @@ const schema = new mongoose.Schema({
 }, { timestamps: true });
 schema.index({ kind: 1, periodStart: 1 }, { unique: true });
 schema.index({ 'winners.child': 1, publishedAt: -1 });
-module.exports = mongoose.model('SchoolRecognition', schema);
+class SchoolRecognitionEntity extends BaseModel {}
+
+module.exports = defineModel('SchoolRecognition', schema, SchoolRecognitionEntity);

@@ -16,6 +16,7 @@ build/
 .env
 .env.*
 !.env.example
+!.env.docker.example
 *.env
 *.env.local
 *.env.development.local
@@ -54,11 +55,27 @@ Thumbs.db
 # Temporary files & test coverage
 scratch/
 .local-backups/
-.tmp/asset-source/
+.tmp/
 coverage/
 .nyc_output/
 *.tmp
 *.temp
+*-out.txt
+
+# AI agent / IDE internal folders
+.agents/
+.qoder/
+.rules/
+
+# Personal Word reports / presentation drafts (keep local, exclude from GitHub)
+*.docx
+
+# Local DB dump backups (use src/seeds instead)
+KCEnglishKids_BE/data_backup/
+
+# Local screenshot capture helper scripts
+client/build-screen-index.mjs
+client/capture-screens.mjs
 
 # Local symlinks / junctions
 server

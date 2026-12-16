@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const vocabularySchema = new mongoose.Schema(
   {
@@ -116,4 +117,14 @@ const vocabularySchema = new mongoose.Schema(
 vocabularySchema.index({ ageGroupCodes: 1, status: 1 });
 vocabularySchema.index({ sourceUnits: 1 });
 
-module.exports = mongoose.model('Vocabulary', vocabularySchema);
+class VocabularyEntity extends BaseModel {
+  hasAudio() {
+    return Boolean(this.audioUrl);
+  }
+
+  hasImage() {
+    return Boolean(this.imageUrl);
+  }
+}
+
+module.exports = defineModel('Vocabulary', vocabularySchema, VocabularyEntity);

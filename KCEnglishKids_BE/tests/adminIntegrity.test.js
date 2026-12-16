@@ -43,7 +43,7 @@ test('teacher assignment through user editing rejects conflicting classrooms bef
   assert.equal(res.error.statusCode, 400);
 });
 test('teacher synchronisation clears previous assignments and updates existing schedules', async t => {
-  const room = { _id: id(2), teacher: id(3), status: 'ACTIVE', save: async () => {} };
+  const room = { _id: id(2), teacher: id(3), status: 'ACTIVE', save: async () => { } };
   t.mock.method(models.ClassroomSession, 'exists', async () => null);
   t.mock.method(User, 'findOne', async () => ({ _id: id(4), role: 'TEACHER' }));
   t.mock.method(ClassRoom, 'findOne', async () => null);
@@ -157,7 +157,7 @@ test('inactive or wrong-age lessons cannot be assigned as the current class less
   assert.equal(filter.ageGroupCode, '3-4');
 });
 test('classroom cleanup reports failures and resumes the saved work list on retry', async t => {
-  const room = { _id: id(2), name: 'Room', status: 'ACTIVE', deletionPending: false, save: async () => {} };
+  const room = { _id: id(2), name: 'Room', status: 'ACTIVE', deletionPending: false, save: async () => { } };
   t.mock.method(ClassRoom, 'findById', async () => room);
   t.mock.method(models.ClassroomSession, 'countDocuments', async () => 0);
   t.mock.method(User, 'find', () => query([{ _id: id(1) }]));

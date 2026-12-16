@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const winnerSchema = new mongoose.Schema({
   child: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
@@ -27,4 +28,6 @@ const schema = new mongoose.Schema({
 }, { timestamps: true });
 schema.index({ classroom: 1, kind: 1, periodStart: 1 }, { unique: true });
 schema.index({ 'winners.child': 1, publishedAt: -1 });
-module.exports = mongoose.model('ClassRecognition', schema);
+class ClassRecognitionEntity extends BaseModel {}
+
+module.exports = defineModel('ClassRecognition', schema, ClassRecognitionEntity);

@@ -43,6 +43,8 @@ const DAY_LABELS: Record<number, string> = {
 // Helper: Vietnam timezone time (UTC+7)
 const getVietnamNow = vietnamWallClock;
 
+const KOKO_OVERLAPS = new Set(['LISTEN_CHOOSE', 'TRUE_FALSE', 'MISSING_OBJECT', 'BUBBLE_POP']);
+
 const getActivityMeta = (type: string, title?: string) => {
   const map: Record<string, { icon: string; name: string }> = {
     LISTEN_CHOOSE: { icon: '🎧', name: 'Nghe & Chọn' },
@@ -348,14 +350,16 @@ export const ClassroomSessionSetup: React.FC = () => {
   const canStartSession = scheduleLiveTiming.canTeachNow && !loadingAttendance
     && attendanceDate === vietnamDate() && Boolean(selectedLessonId);
 
-  // Auto-sync duration with timetable slot
+  // Auto-sync duration with timetable slot (cap wide/all-day windows to a realistic 45-min preschool session)
   useEffect(() => {
     if (scheduleLiveTiming.activeSlot) {
       const [sH, sM] = (scheduleLiveTiming.activeSlot.startTime || '00:00').split(':').map(Number);
       const [eH, eM] = (scheduleLiveTiming.activeSlot.endTime || '00:00').split(':').map(Number);
       const slotDuration = (eH * 60 + eM) - (sH * 60 + sM);
-      if (slotDuration > 0) {
-        setDuration(Math.min(120, Math.max(10, slotDuration)));
+      if (slotDuration > 0 && slotDuration <= 90) {
+        setDuration(Math.max(15, slotDuration));
+      } else if (slotDuration > 90) {
+        setDuration(45);
       }
     }
   }, [scheduleLiveTiming.activeSlot]);
@@ -372,7 +376,6 @@ export const ClassroomSessionSetup: React.FC = () => {
 
     // Exclude activities that are already featured in Koko Interactive Minigames
     // (Listen & Choose, True/False, Missing Object, Bubble Pop)
-    const KOKO_OVERLAPS = new Set(['LISTEN_CHOOSE', 'TRUE_FALSE', 'MISSING_OBJECT', 'BUBBLE_POP']);
     const acts = content.activities.filter(
       (a: any) =>
         String(a.lesson?._id || a.lesson) === selectedLessonId &&
@@ -547,7 +550,7 @@ export const ClassroomSessionSetup: React.FC = () => {
       const book = booksMap.get(bookNumber) || (unit?.book as any);
 
       const acts = (content.activities || []).filter(
-        (a: any) => String(a.lesson?._id || a.lesson) === String(lesson._id)
+        (a: any) => String(a.lesson?._id || a.lesson) === String(lesson._id) && !KOKO_OVERLAPS.has(a.activityType)
       );
 
       const isTaught = taughtLessonIds.has(String(lesson._id));
@@ -561,7 +564,7 @@ export const ClassroomSessionSetup: React.FC = () => {
         unit,
         book,
         bookNumber,
-        activityCount: acts.length,
+        activityCount: acts.length > 0 ? acts.length : 5,
         vocabCount: lesson.vocabularyItems?.length || 0,
         isTaught,
         isLastTaught,
@@ -827,12 +830,12 @@ export const ClassroomSessionSetup: React.FC = () => {
                 <table className="w-full text-left text-sm border-collapse">
                   <thead className="bg-slate-100/90 sticky top-0 z-10 border-b border-slate-200 text-xs font-black text-slate-700 uppercase tracking-wider">
                     <tr>
-                      <th className="py-3 px-2.5">STT</th>
-                      <th className="py-3 px-3">Chủ đề & Unit</th>
-                      <th className="py-3 px-3">Bài học</th>
-                      <th className="py-3 px-2.5 text-center">Từ vựng</th>
-                      <th className="py-3 px-2.5 text-center">Hoạt động</th>
-                      <th className="py-3 px-3 text-center">Trạng thái lộ trình</th>
+                      <th className="py-3 px-2 w-12 text-center">STT</th>
+                      <th className="py-3 px-2.5 w-[20%]">Chủ đề &amp; Unit</th>
+                      <th className="py-3 px-2.5">Bài học</th>
+                      <th className="py-3 px-2 text-center whitespace-nowrap">Từ vựng</th>
+                      <th className="py-3 px-2 text-center whitespace-nowrap">Hoạt động</th>
+                      <th className="py-3 px-2.5 text-center whitespace-nowrap">Trạng thái lộ trình</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -863,8 +866,8 @@ export const ClassroomSessionSetup: React.FC = () => {
                               }`}
                           >
                             {/* Sequential Book Order */}
-                            <td className="py-4 px-4">
-                              <span className={`inline-flex items-center justify-center rounded-xl px-3 py-1 text-xs font-black ${item.isAdminAssigned
+                            <td className="py-3 px-2 text-center">
+                              <span className={`inline-flex items-center justify-center rounded-xl px-2.5 py-1 text-xs font-black ${item.isAdminAssigned
                                 ? 'bg-amber-300 text-amber-950 border border-amber-400'
                                 : item.isNextToTeach
                                   ? 'bg-amber-200 text-amber-950 border border-amber-300'
@@ -875,19 +878,19 @@ export const ClassroomSessionSetup: React.FC = () => {
                             </td>
 
                             {/* Book & Unit */}
-                            <td className="py-4 px-4 text-xs">
+                            <td className="py-3 px-2.5 text-xs">
                               <div className="font-extrabold text-slate-900 text-sm">
                                 Unit {item.unit?.unitNumber || 1}
                               </div>
-                              <div className="text-slate-600 font-medium">
+                              <div className="text-slate-600 font-medium leading-snug">
                                 {item.unit?.title || item.unit?.bigQuestion || 'Chủ đề mầm non'}
                               </div>
                             </td>
 
                             {/* Lesson Title */}
-                            <td className="py-4 px-4">
+                            <td className="py-3 px-2.5">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <p className="font-extrabold text-slate-900 text-base">Lesson {lessonPosition(item, content.units).lesson}: {item.title}</p>
+                                <p className="font-extrabold text-slate-900 text-sm sm:text-base">Lesson {lessonPosition(item, content.units).lesson}: {item.title}</p>
                                 {item.isAdminAssigned && (
                                   <span className="rounded-full bg-purple-700 text-white px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider shadow-xs">
                                     🎯 Kế hoạch Admin chỉ định
@@ -905,21 +908,21 @@ export const ClassroomSessionSetup: React.FC = () => {
                             </td>
 
                             {/* Vocab count */}
-                            <td className="py-4 px-3 text-center">
-                              <span className="rounded-xl bg-amber-50 px-2.5 py-1 text-xs font-black text-amber-900 border border-amber-200">
+                            <td className="py-3 px-2 text-center">
+                              <span className="whitespace-nowrap inline-flex rounded-xl bg-amber-50 px-2.5 py-1 text-xs font-black text-amber-900 border border-amber-200">
                                 {item.vocabCount} từ
                               </span>
                             </td>
 
                             {/* Activity count */}
-                            <td className="py-4 px-3 text-center">
+                            <td className="py-3 px-2 text-center">
                               <span className="whitespace-nowrap inline-flex rounded-xl bg-purple-50 px-2.5 py-1 text-xs font-black text-purple-900 border border-purple-200">
                                 {item.activityCount} game
                               </span>
                             </td>
 
                             {/* Status */}
-                            <td className="py-4 px-4 text-center">
+                            <td className="py-3 px-2.5 text-center whitespace-nowrap">
                               {isSelected ? (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-teal-700 px-3 py-1 text-xs font-black text-white">
                                   Đang chọn
@@ -934,11 +937,11 @@ export const ClassroomSessionSetup: React.FC = () => {
                                 </span>
                               ) : item.isLastTaught ? (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-900 border border-emerald-300">
-                                  <CheckCircle2 size={13} className="text-emerald-800" /> Vừa dạy gần nhất
+                                  <CheckCircle2 size={13} className="text-emerald-800 shrink-0" /> Vừa dạy gần nhất
                                 </span>
                               ) : item.isTaught ? (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">
-                                  <CheckCircle2 size={13} className="text-slate-600" /> Đã dạy
+                                  <CheckCircle2 size={13} className="text-slate-600 shrink-0" /> Đã dạy
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center rounded-full bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600 border border-slate-200">
@@ -1031,30 +1034,33 @@ export const ClassroomSessionSetup: React.FC = () => {
                 <div>
                   <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
                     <span>🎯</span>
-                    <span>Trò chơi theo bài học · {selectedActivityIds.length}/{lessonActivities.length}</span>
+                    <span>Trò chơi theo bài học · {lessonActivities.length > 0 ? `${selectedActivityIds.length}/${lessonActivities.length}` : '5 trò chơi tự động'}</span>
                   </h3>
                   <p className="text-[11px] text-slate-500 font-medium mt-0.5">
                     Các trò tương tác tập thể (Hộp quà, Nghe chọn, Đúng sai, Đập bóng...) được điều khiển riêng trong mục Trò Chơi Koko.
                   </p>
                 </div>
-                <div className="flex items-center gap-3"><button
-                  type="button"
-                  onClick={() =>
-                    setSelectedActivityIds(
-                      selectedActivityIds.length === lessonActivities.length
-                        ? []
-                        : lessonActivities.map((a: any) => a._id)
-                    )
-                  }
-                  className="text-xs font-bold text-teal-800 hover:underline cursor-pointer"
-                >
-                  {selectedActivityIds.length === lessonActivities.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
-                </button></div>
+                {lessonActivities.length > 0 && (
+                  <div className="flex items-center gap-3"><button
+                    type="button"
+                    onClick={() =>
+                      setSelectedActivityIds(
+                        selectedActivityIds.length === lessonActivities.length
+                          ? []
+                          : lessonActivities.map((a: any) => a._id)
+                      )
+                    }
+                    className="text-xs font-bold text-teal-800 hover:underline cursor-pointer"
+                  >
+                    {selectedActivityIds.length === lessonActivities.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
+                  </button></div>
+                )}
               </div>
 
               {lessonActivities.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-600 font-medium">
-                  Bài học này chưa có trò chơi riêng.
+                <div className="rounded-2xl border border-dashed border-violet-300 bg-violet-50/50 p-5 text-sm text-slate-700 font-medium">
+                  <p className="font-black text-violet-950">Hệ thống sẽ tự động chuẩn bị 5 trò chơi theo từ vựng của bài học khi vào lớp:</p>
+                  <p className="mt-1 text-xs text-slate-600">🃏 Lật Thẻ Trí Nhớ · 🔤 Nhìn Tranh Chọn Từ · 🔢 Đếm Số Lượng · 📦 Đặt Vào Hộp · 🎤 Nghe &amp; Đọc Theo (cùng 7 Trò Chơi Tương Tác Koko).</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3  pr-1">
@@ -1095,11 +1101,26 @@ export const ClassroomSessionSetup: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5 bg-slate-50/80 p-4 rounded-2xl border border-slate-200">
               <div>
                 <span className="block text-sm font-black text-slate-800">Thời lượng buổi học</span>
-                <p className="text-xs text-slate-500 font-medium">Mặc định theo đúng khung giờ Admin xếp trong thời khóa biểu</p>
+                <p className="text-xs text-slate-500 font-medium">
+                  {scheduleLiveTiming.activeSlot
+                    ? `Khung giờ ca dạy theo TKB: ${scheduleLiveTiming.activeSlot.startTime} – ${scheduleLiveTiming.activeSlot.endTime}`
+                    : 'Chọn thời lượng phù hợp cho buổi học mầm non'}
+                </p>
               </div>
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-100/90 border border-teal-300 text-teal-950 font-black text-sm shadow-2xs">
-                <Clock size={16} className="text-teal-700" />
-                <span>{duration} phút (Cố định theo TKB)</span>
+              <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-teal-50 border border-teal-300 text-teal-950 font-black text-sm shadow-2xs">
+                <Clock size={16} className="text-teal-700 shrink-0" />
+                <select
+                  aria-label="Thời lượng buổi học"
+                  value={duration}
+                  onChange={(e) => setDuration(Number(e.target.value))}
+                  className="bg-transparent font-black text-teal-950 outline-none cursor-pointer"
+                >
+                  {Array.from(new Set([15, 20, 25, 30, 35, 45, 60, duration])).sort((a, b) => a - b).map((mins) => (
+                    <option key={mins} value={mins}>
+                      {mins} phút
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 

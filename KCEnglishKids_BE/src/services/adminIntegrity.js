@@ -313,5 +313,13 @@ async function importStudents(rows, room, defaultCode = '3-4') {
   return { createdUsers: prepared.map(({ child }) => publicUser(child)),
     credentials: prepared.map(({ child, rawPin }) => ({ name: child.name, username: child.username, pin: rawPin })), skippedCount, errors: [] };
 }
+const phone = value => {
+  const cleaned = String(value || '').trim().replace(/[\s.-]/g, '');
+  if (!cleaned) return '';
+  if (!/^(0|\+84)(3|5|7|8|9)\d{8}$/.test(cleaned)) {
+    throw fail('Số điện thoại không hợp lệ (ví dụ: 0901234567 hoặc +84901234567).');
+  }
+  return cleaned;
+};
 const escapeRegex = value => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-module.exports = { escapeRegex, fail, validId, publicUser, pin, username, audit, atomic, classroom, availableTeacher, syncTeacher, moveStudents, importStudents, parseDob };
+module.exports = { escapeRegex, fail, validId, publicUser, pin, phone, username, audit, atomic, classroom, availableTeacher, syncTeacher, moveStudents, importStudents, parseDob };

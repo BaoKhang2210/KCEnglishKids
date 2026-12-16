@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BaseModel, defineModel } = require('../core');
 
 const activityResultSchema = new mongoose.Schema(
   {
@@ -95,4 +96,23 @@ const activityResultSchema = new mongoose.Schema(
 activityResultSchema.index({ child: 1, activity: 1 });
 activityResultSchema.index({ child: 1, submissionId: 1 }, { unique: true, partialFilterExpression: { submissionId: { $type: 'string' } } });
 
-module.exports = mongoose.model('ActivityResult', activityResultSchema);
+class ActivityResultEntity extends BaseModel {
+  get totalAnswered() {
+    return (this.correctCount || 0) + (this.incorrectCount || 0);
+  }
+
+  get accuracyPercent() {
+    const total = this.totalAnswered;
+    return total > 0 ? Math.round(((this.correctCount || 0) / total) * 100) : null;
+  }
+
+  isPassed() {
+    return (this.stars || 0) > 0;
+  }
+
+  hasTeacherFeedback() {
+    return Boolean(this.teacherFeedback?.comment || this.teacherFeedback?.reviewedAt);
+  }
+}
+
+module.exports = defineModel('ActivityResult', activityResultSchema, ActivityResultEntity);
