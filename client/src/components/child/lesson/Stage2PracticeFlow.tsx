@@ -49,6 +49,7 @@ import { KokoMascot, type MascotState } from '../KokoMascot';
 import { ListenChooseEngine } from '../games/ListenChooseEngine';
 import { ImageWordMatchEngine } from '../games/ImageWordMatchEngine';
 import { wordArt } from '../../../utils/learningArt';
+import { vocabularyMeaning } from '../../../utils/vocabularySemantics';
 import { Stage2CompletionSummary } from './Stage2CompletionSummary';
 import type { Stage2EvidenceAnswer, Stage2ServerReport } from './stage2ReportTypes';
 
@@ -56,6 +57,25 @@ import type { Stage2EvidenceAnswer, Stage2ServerReport } from './stage2ReportTyp
 
 const PRAISES = ['Great!', 'Yes!', 'Awesome!', 'Super!', 'Good job!', 'Wow!', 'Perfect!'];
 function randomPraise() { return PRAISES[Math.floor(Math.random() * PRAISES.length)]; }
+
+function practiceQuestionKey(question: PracticeQuestion): string {
+  const meaning = question.targetVocab
+    ? vocabularyMeaning(question.targetVocab).trim().replace(/\s+/g, ' ')
+    : question.wordId;
+  return `${question.turn}:${meaning || question.wordId}`;
+}
+
+function uniqueCheckpointQuestions(questions: PracticeQuestion[], activeWordIds: Set<string>): PracticeQuestion[] {
+  const seen = new Set<string>();
+  return questions.filter((question) => {
+    if (!activeWordIds.has(question.wordId)) return false;
+    if (question.isRequeue) return true;
+    const key = practiceQuestionKey(question);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
 
 // ── VocabImage ─────────────────────────────────────────────────────────────────
 
@@ -692,9 +712,10 @@ export const Stage2PracticeFlow: React.FC<Stage2PracticeFlowProps> = ({
   const activeVocabularyIds = useMemo(() => new Set(vocabulary.map((word) => word._id || (word as any).id || word.english)), [vocabulary]);
   const checkpointQuestions = useMemo(() => {
     if (!checkpoint?.questions.length) return plan.questions;
-    const activeQuestions = checkpoint.questions.filter((question) => activeVocabularyIds.has(question.wordId)).map((question, index) => {
+    const activeQuestions = uniqueCheckpointQuestions(checkpoint.questions, activeVocabularyIds).map((question) => {
+      const index = checkpoint.questions.indexOf(question);
       const freshQuestion = index >= checkpoint.questionIndex
-        ? plan.questions.find((candidate) => candidate.turn === question.turn && candidate.wordId === question.wordId)
+        ? plan.questions.find((candidate) => practiceQuestionKey(candidate) === practiceQuestionKey(question))
         : undefined;
       const filteredOptions = question.options.filter((word) => activeVocabularyIds.has(word._id || (word as any).id || word.english));
       const options = filteredOptions.length >= 2 ? filteredOptions : (freshQuestion?.options || filteredOptions);
@@ -702,9 +723,9 @@ export const Stage2PracticeFlow: React.FC<Stage2PracticeFlowProps> = ({
       // Resume older checkpoints using pictures and listening as well; keep recorded answers intact.
       return { ...question, options, optionsCount: options.length, variant: 'A' as const, activityId: 'listen-choose' as const, type: 'LT' as const };
     });
-    const existingIds = new Set(activeQuestions.map((question) => `${question.turn}:${question.wordId}`));
+    const existingIds = new Set(activeQuestions.filter((question) => !question.isRequeue).map(practiceQuestionKey));
     const currentTurn = Number(checkpoint.questions[checkpoint.questionIndex]?.turn || 1);
-    const additions = plan.questions.filter((question) => Number(question.turn) >= currentTurn && !existingIds.has(`${question.turn}:${question.wordId}`));
+    const additions = plan.questions.filter((question) => Number(question.turn) >= currentTurn && !existingIds.has(practiceQuestionKey(question)));
     for (const turn of [1, 2, 3]) {
       const forTurn = additions.filter((question) => question.turn === turn);
       if (!forTurn.length) continue;
@@ -717,9 +738,10 @@ export const Stage2PracticeFlow: React.FC<Stage2PracticeFlowProps> = ({
   const [questionOverride, setQuestionOverride] = useState<PracticeQuestion[] | null>(null);
   const questions = questionOverride || checkpointQuestions;
   const restoredIndex = checkpoint && questionsFromCheckpoint
-    ? checkpoint.questions.slice(0, checkpoint.questionIndex).filter((question) => activeVocabularyIds.has(question.wordId)).length
+    ? uniqueCheckpointQuestions(checkpoint.questions.slice(0, checkpoint.questionIndex), activeVocabularyIds).length
     : 0;
   const [currentIdx, setCurrentIdx] = useState(Math.min(restoredIndex, Math.max(0, questions.length - 1)));
+  const completedQuestionIdRef = useRef<string | null>(null);
   const [requeuedWordIds, setRequeuedWordIds] = useState<Set<string>>(() => new Set(checkpoint?.requeuedWordIds || []));
   const variantByWordId = plan.variantByWordId;
 
@@ -1017,6 +1039,7 @@ export const Stage2PracticeFlow: React.FC<Stage2PracticeFlowProps> = ({
   // ── Correct handler ──────────────────────────────────────────────────────────
 
   const handleCorrect = useCallback(() => {
+    completedQuestionIdRef.current = currentQ.id;
     sfx.playCorrect();
     setShowCheck(true);
     setKokoMood('celebrating');
@@ -1259,6 +1282,7 @@ export const Stage2PracticeFlow: React.FC<Stage2PracticeFlowProps> = ({
     summarySaveStartedRef.current = false;
     setShowSavedSummary(false);
     setCurrentIdx(0);
+    completedQuestionIdRef.current = null;
     setQuestionOverride(plan.questions);
     setRoundTransition(null);
     setRequeuedWordIds(new Set());
@@ -1394,6 +1418,7 @@ export const Stage2PracticeFlow: React.FC<Stage2PracticeFlowProps> = ({
       void clientStateApi.updateClientState(childId, { lessonId, lessonState: { stage2Checkpoint: null } }).catch(() => {});
     }
     setCurrentIdx(0);
+    completedQuestionIdRef.current = null;
     setQuestionOverride(plan.questions);
     setRoundTransition(null);
     setRequeuedWordIds(new Set());
@@ -1477,7 +1502,12 @@ export const Stage2PracticeFlow: React.FC<Stage2PracticeFlowProps> = ({
   if (!currentQ) return null;
 
   const roundQuestions = questions.filter((question) => question.turn === currentQ.turn && !question.isRequeue);
-  const currentWordDisplayNumber = getOriginalRoundProgress(questions, currentIdx, currentQ.turn).current;
+  const currentWordDisplayNumber = getOriginalRoundProgress(
+    questions,
+    currentIdx,
+    currentQ.turn,
+    completedQuestionIdRef.current,
+  ).current;
 
   // Round 2 (Line Match) progress = words correctly matched, not questions passed.
   const isLineMatch = currentQ.type === 'MATCH_LINES';

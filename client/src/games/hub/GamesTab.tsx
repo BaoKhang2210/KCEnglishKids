@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Star } from 'lucide-react';
+import { ArrowRight, Check, Star } from 'lucide-react';
 import type { Vocabulary } from '../../types';
 import { getAvailableLessonGames } from '../registry';
 import { GameCard } from './GameCard';
@@ -32,55 +32,87 @@ export const GamesTab: React.FC<GamesTabProps> = ({
     return getAvailableLessonGames(vocabularyList || [], unitNumber, lessonNumber, allowedGameIds);
   }, [unitNumber, lessonNumber, vocabularyList, allowedGameIds]);
 
-  const completedCount = completedGameIds.length;
-  const suggestedGameId = games.find(g => !completedGameIds.includes(g.id))?.id;
+  const completedIds = new Set(completedGameIds);
+  const completedCount = games.filter(game => completedIds.has(game.id)).length;
+  const suggestedGameId = games.find(game => !completedIds.has(game.id))?.id;
+  const progressCount = isStage3Completed
+    ? REQUIRED_GAMES_TO_COMPLETE
+    : Math.min(completedCount, REQUIRED_GAMES_TO_COMPLETE);
+  const isFinished = progressCount >= REQUIRED_GAMES_TO_COMPLETE;
+  const stageTitle = progressCount === 0
+    ? 'Chặng 3 · Chơi 2 trò để nhận 1 sao!'
+    : progressCount === 1
+      ? 'Chặng 3 · Bé sắp nhận được sao rồi!'
+      : 'Chặng 3 · Bé chơi giỏi quá!';
+  const stageMessage = progressCount === 0
+    ? 'Chọn một minigame để bắt đầu nhé!'
+    : progressCount === 1
+      ? 'Bé đã hoàn thành 1 minigame · Chơi thêm 1 trò để nhận sao nhé!'
+      : 'Bé đã hoàn thành 2 minigame và nhận 1 sao!';
 
   return (
-    <div className="w-full h-full flex flex-col justify-between p-2 sm:p-4 overflow-hidden relative select-none">
-      {/* ── TOP: Tiến độ Stage 3 (2 ô sao x/2) ── */}
-      <div className="shrink-0 w-full flex items-center justify-between bg-slate-900/60 backdrop-blur-md px-4 py-2 rounded-2xl border border-indigo-400/30 text-white">
-        <div className="flex items-center gap-2">
-          <KokoMascot state={isStage3Completed ? 'celebrating' : 'happy'} size="sm" interactive={false} />
-          <div>
-            <h2 className="text-xs sm:text-sm font-black text-amber-300">
-              {isStage3Completed ? 'Stage 3 Complete! 🎉' : 'Play & Practice Minigames'}
-            </h2>
-            <p className="text-[11px] text-indigo-200">
-              Complete {REQUIRED_GAMES_TO_COMPLETE} games to finish this lesson!
-            </p>
+    <section className="w-full h-full min-h-0 flex flex-col gap-3 overflow-hidden rounded-[28px] border-2 border-amber-200 bg-[#FFFDF7] p-2.5 shadow-[0_8px_24px_rgba(15,23,42,0.06)] sm:gap-4 sm:p-5 select-none" aria-label="Chặng 3: khu vui chơi">
+      <header className="shrink-0 rounded-[20px] border-2 border-blue-200 bg-blue-50 px-3 py-3 text-blue-950 sm:px-5 sm:py-3.5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-amber-400 bg-amber-100">
+              <KokoMascot state={isFinished ? 'celebrating' : 'happy'} size="sm" interactive={false} />
+            </div>
+            <div className="min-w-0">
+              <h2 className="font-display text-lg font-bold leading-tight text-blue-950 sm:text-xl">
+                {stageTitle}
+              </h2>
+              <p className="text-xs font-extrabold text-blue-700 sm:text-sm">
+                {stageMessage}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center justify-center gap-2 rounded-full border-2 border-blue-200 bg-white px-3 py-2 shadow-sm sm:gap-2.5 sm:px-4" aria-label={`Hoàn thành ${progressCount} trên ${REQUIRED_GAMES_TO_COMPLETE} trò chơi để nhận 1 sao`}>
+            <div className="flex items-center gap-1.5">
+              {[1, 2].map((step) => {
+                const done = progressCount >= step;
+                const current = !isFinished && !done && progressCount === step - 1;
+                return (
+                  <React.Fragment key={step}>
+                    {step > 1 && <span className="h-0.5 w-3 rounded-full bg-slate-300" aria-hidden />}
+                    <span className={`inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-black tabular-nums ${done ? 'bg-green-500 text-white shadow-sm' : current ? 'border-2 border-dashed border-blue-500 bg-blue-50 text-blue-700' : 'border-2 border-slate-200 bg-slate-100 text-slate-400'}`} title={done ? `Đã hoàn thành trò ${step}` : `Trò ${step}`}>
+                      {done ? <Check className="h-5 w-5 stroke-[3.5]" /> : step}
+                    </span>
+                  </React.Fragment>
+                );
+              })}
+            </div>
+            <ArrowRight className="h-4 w-4 text-slate-400" aria-hidden />
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-black text-amber-800">
+              <Star className="h-4 w-4 fill-amber-500 text-amber-600" aria-hidden />
+              +1 Sao
+            </span>
           </div>
         </div>
+      </header>
 
-        {/* 2 Ngôi sao tiến độ */}
-        <div className="flex items-center gap-1.5 bg-slate-950/80 px-3 py-1.5 rounded-full border border-amber-300/40">
-          {[1, 2].map(idx => {
-            const filled = completedCount >= idx;
-            return (
-              <Star
-                key={idx}
-                className={`w-5 h-5 sm:w-6 sm:h-6 ${
-                  filled ? 'text-amber-400 fill-amber-400 animate-soft-bounce' : 'text-slate-600'
-                }`}
-              />
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ── CENTER: 4 Game Cards Grid (2x2) with internal scroll if height is constrained ── */}
-      <div className="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden my-2 pr-0.5">
-        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 h-full min-h-[280px]">
+      {games.length > 0 ? (
+        <div
+          className="grid min-h-0 flex-1 grid-cols-2 gap-2.5 sm:gap-4"
+          style={{ gridTemplateRows: `repeat(${Math.max(1, Math.ceil(games.length / 2))}, minmax(0, 1fr))` }}
+        >
           {games.map(game => (
             <GameCard
               key={game.id}
               game={game}
-              isCompleted={completedGameIds.includes(game.id)}
+              isCompleted={completedIds.has(game.id)}
               isSuggested={game.id === suggestedGameId}
               onSelect={onSelectGame}
             />
           ))}
         </div>
-      </div>
-    </div>
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-amber-300 bg-amber-50 px-4 text-center text-slate-800">
+          <KokoMascot state="thinking" size="md" interactive={false} />
+          <p className="text-lg font-black sm:text-xl">Bài này chưa có trò chơi phù hợp</p>
+        </div>
+      )}
+    </section>
   );
 };

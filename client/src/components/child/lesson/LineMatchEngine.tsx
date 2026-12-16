@@ -729,7 +729,6 @@ export const LineMatchEngine: React.FC<LineMatchEngineProps> = ({
           const word = item?.targetVocab || distractorById.get(wordId);
           if (!word) return null;
           const matched = !!item && matchedSet.has(wordId);
-          const revealed = matched;
           const leftSlot = Math.max(0, boardWordIds.indexOf(wordId));
           const colorIndex = leftSlot;
           // Every Round 2 word remains in the lesson-sized question set. If its
@@ -775,11 +774,6 @@ export const LineMatchEngine: React.FC<LineMatchEngineProps> = ({
                       </svg>
                     );
                   })()}
-                </span>
-              )}
-              {revealed && (
-                <span className="lm-reveal">
-                  {textCard || ageGroup === '5-6' ? <span className="lm-word">{word.english.toLowerCase()}</span> : null}
                 </span>
               )}
               {renderNode(wordId, 'right', matched, colorIndex)}

@@ -21,7 +21,7 @@ const mockVocabs: Vocabulary[] = [
 ];
 
 describe('buildPracticeQuestions & buildPracticePlan standardization', () => {
-  it('does not jump to the end of a round while an original question is being retried', () => {
+  it('starts progress at zero and advances only for a completed original question', () => {
     const original = buildPracticePlan(mockVocabs.slice(0, 10), '4-5').questions.filter((question) => question.turn === 1);
     const queue = [
       ...original.slice(0, 5),
@@ -29,8 +29,13 @@ describe('buildPracticeQuestions & buildPracticePlan standardization', () => {
       ...original.slice(5),
     ];
 
+    expect(getOriginalRoundProgress(queue, 0, 1)).toEqual({ current: 0, total: 8 });
+    expect(getOriginalRoundProgress(queue, 0, 1, original[0].id)).toEqual({ current: 1, total: 8 });
     expect(getOriginalRoundProgress(queue, 5, 1)).toEqual({ current: 5, total: 8 });
-    expect(getOriginalRoundProgress(queue, 6, 1)).toEqual({ current: 6, total: 8 });
+    // The retry itself never increases the original-word count.
+    expect(getOriginalRoundProgress(queue, 5, 1, queue[5].id)).toEqual({ current: 5, total: 8 });
+    expect(getOriginalRoundProgress(queue, 6, 1)).toEqual({ current: 5, total: 8 });
+    expect(getOriginalRoundProgress(queue, 6, 1, original[5].id)).toEqual({ current: 6, total: 8 });
   });
 
   it('strictly satisfies formula: questions.length = words.length * 3', () => {
@@ -64,6 +69,17 @@ describe('buildPracticeQuestions & buildPracticePlan standardization', () => {
     }
     for (let index = 1; index < plan.questions.length; index += 1) {
       expect(plan.questions[index].wordId).not.toBe(plan.questions[index - 1].wordId);
+    }
+  });
+
+  it('does not create two round questions for the same word when IDs differ', () => {
+    const duplicatePencil = { ...mockVocabs[0], _id: 'w1-copy', english: ' PENCIL ' };
+    const plan = buildPracticeQuestions([mockVocabs[0], duplicatePencil, mockVocabs[1]], '4-5');
+
+    for (const turn of [1, 2, 3]) {
+      const round = plan.questions.filter((question) => question.turn === turn);
+      expect(round).toHaveLength(2);
+      expect(new Set(round.map((question) => question.targetVocab.english.trim().toLowerCase())).size).toBe(2);
     }
   });
 

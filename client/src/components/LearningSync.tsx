@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { learningOutbox } from '../services/learningOutbox';
-export function LearningSync() {
+export function LearningSync({ hideNotice = false }: { hideNotice?: boolean }) {
   const {user}=useAuth();
   const childId=user?.role==='CHILD' ? user._id || user.id : '';
   const count=useSyncExternalStore(listener=>{window.addEventListener('kc_learning_sync',listener);return()=>window.removeEventListener('kc_learning_sync',listener);},()=>childId?learningOutbox.pending(childId).length:0,()=>0);
@@ -22,5 +22,5 @@ export function LearningSync() {
     void flush();window.addEventListener('online',flush);
     return()=>{window.removeEventListener('online',flush);};
   },[childId]);
-  return count>0 ? <div role="status" className="fixed bottom-1 right-1 z-[190] rounded-xl bg-amber-100 px-3 py-2 text-xs text-slate-900 shadow">{count} kết quả đang chờ lưu. <button className="font-bold underline" onClick={retry}>Thử đồng bộ</button></div> : null;
+  return count>0 && !hideNotice ? <div role="status" className="fixed bottom-1 right-1 z-[190] rounded-xl bg-amber-100 px-3 py-2 text-xs text-slate-900 shadow">{count} kết quả đang chờ lưu. <button className="font-bold underline" onClick={retry}>Thử đồng bộ</button></div> : null;
 }
