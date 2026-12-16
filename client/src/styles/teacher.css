@@ -54,6 +54,8 @@
   display: flex;
   flex-direction: column;
   width: 310px;
+  height: 100dvh;
+  overflow: hidden;
   border-right: 1px solid var(--teacher-border);
   background: #fff;
 }
@@ -61,19 +63,21 @@
 .teacher-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 24px 20px 22px;
+  gap: .7rem;
+  padding: .85rem 1.1rem;
+  border-bottom: 1px solid #edf0f5;
   text-decoration: none;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .teacher-brand-mark {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
-  border-radius: 13px;
+  border-radius: 10px;
   background: #0d746d;
   color: white;
 }
@@ -81,44 +85,45 @@
 .teacher-brand strong {
   display: block;
   color: #183f44;
-  font-size: 1.45rem;
+  font-size: 1.3rem;
   font-weight: 800;
   letter-spacing: -.025em;
 }
 
 .teacher-brand small {
   display: block;
-  margin-top: 2px;
+  margin-top: 1px;
   color: var(--teacher-muted);
-  font-size: 1.15rem;
+  font-size: .88rem;
 }
 
 .teacher-sidebar nav {
   flex: 1;
-  overflow-y: auto;
-  padding: 0 14px 20px;
+  min-height: 0;
+  overflow: hidden;
+  padding: .6rem .75rem;
 }
 
 .teacher-nav-group + .teacher-nav-group {
-  margin-top: 18px;
-  padding-top: 14px;
+  margin-top: .65rem;
+  padding-top: .6rem;
   border-top: 1px dashed #e2e8f0;
 }
 
 .teacher-nav-group > p {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 6px 8px;
-  padding: 0 4px;
+  gap: .45rem;
+  margin: 0 .35rem .3rem;
+  padding: 0 .2rem;
   border: 0;
   background: transparent;
   color: #64748b;
-  font-size: .78rem;
+  font-size: .72rem;
   font-weight: 800;
   text-transform: uppercase;
-  line-height: 1.3;
-  letter-spacing: .09em;
+  line-height: 1.25;
+  letter-spacing: .08em;
   user-select: none;
   cursor: default;
 }
@@ -133,14 +138,14 @@
 .teacher-nav-link {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: .65rem;
   border: 1px solid transparent;
-  border-radius: 12px;
-  padding: 11px 14px;
-  margin-bottom: 5px;
+  border-radius: 10px;
+  padding: .5rem .8rem;
+  margin-bottom: .18rem;
   color: #334155;
   font-weight: 650;
-  white-space: normal;
+  white-space: nowrap;
   cursor: pointer;
   transition: all .15s ease;
 }
@@ -153,14 +158,16 @@
 
 .staff-surface .teacher-nav-link span {
   min-width: 0;
-  font-size: 1.2rem !important;
+  font-size: .98rem !important;
   font-weight: 650;
-  line-height: 1.4 !important;
-  white-space: normal;
+  line-height: 1.3 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .teacher-surface .teacher-sidebar .teacher-nav-link {
-  white-space: normal;
+  white-space: nowrap;
 }
 
 .teacher-nav-link:hover {
@@ -194,23 +201,25 @@
 
 .teacher-profile {
   display: flex;
-  gap: 12px;
+  gap: .6rem;
   align-items: center;
-  padding: 18px 20px;
+  padding: .75rem .95rem;
   margin-top: auto;
+  flex-shrink: 0;
   border-top: 1px solid var(--teacher-border);
+  background: #fff;
 }
 
 .teacher-avatar {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
   border: 1px solid #dce8e5;
   border-radius: 50%;
   background: #edf5f2;
   color: #136b5f;
-  font-size: 1rem;
+  font-size: .92rem;
   font-weight: 750;
   flex-shrink: 0;
 }
@@ -222,7 +231,7 @@
 
 .teacher-profile strong {
   display: block;
-  font-size: 1.25rem;
+  font-size: 1rem;
   font-weight: 750;
   white-space: nowrap;
   overflow: hidden;
@@ -232,7 +241,7 @@
 .teacher-profile small {
   display: block;
   color: #536473;
-  font-size: .98rem !important;
+  font-size: .82rem !important;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
