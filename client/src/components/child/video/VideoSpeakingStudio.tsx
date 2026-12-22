@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, ChevronLeft, ChevronRight, Mic, Play, Square, Volume2 } from 'lucide-react';
-import type { VideoCue } from '../../../types';
+import { CheckCircle2, ChevronLeft, ChevronRight, Mic, Play, Sparkles, Square, Star, Volume2 } from 'lucide-react';
+import type { SpeakingAssessmentResult, VideoCue } from '../../../types';
+import { videoSpeakingApi } from '../../../services/api';
 import { playWordAudio, sfx, stopWordAudio } from '../../../utils/audio';
+import { blobToWav16kBase64 } from '../../../utils/audioWav';
 import { formatCueTimestamp, splitCueWords } from './videoLibraryUtils';
 
 interface VideoSpeakingStudioProps {
@@ -25,6 +27,8 @@ export const VideoSpeakingStudio: React.FC<VideoSpeakingStudioProps> = ({
   const [localDone, setLocalDone] = useState<number[]>([]);
   const [recordingIdx, setRecordingIdx] = useState<number | null>(null);
   const [recordings, setRecordings] = useState<Record<number, string>>({});
+  const [assessingIdx, setAssessingIdx] = useState<number | null>(null);
+  const [assessments, setAssessments] = useState<Record<number, SpeakingAssessmentResult>>({});
   const [error, setError] = useState('');
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -42,7 +46,30 @@ export const VideoSpeakingStudio: React.FC<VideoSpeakingStudioProps> = ({
   const activeCue = cues[safeIndex] || null;
   const done = activeCue ? doneSet.has(activeCue.idx) : false;
   const recordingUrl = activeCue ? recordings[activeCue.idx] : undefined;
+  const activeAssessment = activeCue ? assessments[activeCue.idx] : undefined;
+  const isAssessing = activeCue ? assessingIdx === activeCue.idx : false;
   const isRecording = recordingIdx !== null && recordingIdx === safeIndex;
+
+  const assessRecording = useCallback(async (cue: VideoCue, blob: Blob) => {
+    if (!cue.text?.trim()) return;
+    setAssessingIdx(cue.idx);
+    try {
+      const audioBase64 = await blobToWav16kBase64(blob);
+      const res = await videoSpeakingApi.assess({
+        audioBase64,
+        referenceText: cue.text,
+        language: 'en-US'
+      });
+      if (res?.data) {
+        setAssessments((current) => ({ ...current, [cue.idx]: res.data }));
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Chưa chấm điểm được. Bé thử lại nhé.';
+      setError(message);
+    } finally {
+      setAssessingIdx((current) => (current === cue.idx ? null : current));
+    }
+  }, []);
 
   const stopTracks = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -102,6 +129,7 @@ export const VideoSpeakingStudio: React.FC<VideoSpeakingStudioProps> = ({
             if (previous) URL.revokeObjectURL(previous);
             return { ...current, [cue.idx]: url };
           });
+          void assessRecording(cue, blob);
         }
         setRecordingIdx(null);
         stopTracks();
@@ -191,21 +219,34 @@ export const VideoSpeakingStudio: React.FC<VideoSpeakingStudioProps> = ({
                   <div>
                     <p className="text-[22px] font-black leading-snug text-slate-900 sm:text-[28px]">
                       “
-                      {splitCueWords(activeCue.text).map((token, tokenIdx) =>
-                        token.word ? (
+                      {splitCueWords(activeCue.text).map((token, tokenIdx) => {
+                        if (!token.word) {
+                          return <span key={`${activeCue.idx}-${tokenIdx}`}>{token.text}</span>;
+                        }
+                        const normalizedToken = token.text.toLowerCase().replace(/[^a-z0-9']/g, '');
+                        const wordEval = activeAssessment?.words.find(
+                          (w) => w.word.toLowerCase().replace(/[^a-z0-9']/g, '') === normalizedToken
+                        );
+                        const wordColorClass =
+                          wordEval?.status === 'good'
+                            ? 'text-emerald-600'
+                            : wordEval?.status === 'fair'
+                              ? 'text-amber-600'
+                              : wordEval?.status === 'needs_work'
+                                ? 'text-rose-600 underline decoration-wavy decoration-rose-400'
+                                : 'text-inherit';
+                        return (
                           <button
                             key={`${activeCue.idx}-${tokenIdx}`}
                             type="button"
                             onClick={() => void playWordAudio(token.text)}
                             aria-label={`Nghe từ ${token.text}`}
-                            className="rounded px-0.5 text-inherit underline-offset-2 hover:bg-sky-100 hover:text-sky-900 cursor-pointer"
+                            className={`rounded px-0.5 underline-offset-2 hover:bg-sky-100 hover:text-sky-900 cursor-pointer ${wordColorClass}`}
                           >
                             {token.text}
                           </button>
-                        ) : (
-                          <span key={`${activeCue.idx}-${tokenIdx}`}>{token.text}</span>
-                        )
-                      )}
+                        );
+                      })}
                       ”
                     </p>
                     <p className="mt-1 text-[12px] font-black tabular-nums text-slate-400">
@@ -229,6 +270,38 @@ export const VideoSpeakingStudio: React.FC<VideoSpeakingStudioProps> = ({
                   <p className="mt-2 text-[14px] font-bold leading-relaxed text-slate-500 sm:text-[15px]">
                     {activeCue.translationVi}
                   </p>
+                )}
+                {isAssessing && (
+                  <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-sky-50 px-3 py-1.5 text-[13px] font-extrabold text-sky-700">
+                    <Sparkles className="h-4 w-4 animate-pulse" />
+                    AI đang nghe và chấm điểm...
+                  </div>
+                )}
+                {!isAssessing && activeAssessment && (
+                  <div className="mt-3 flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white/90 px-4 py-2.5 shadow-xs">
+                    <div className="flex items-center gap-1" aria-label={`${activeAssessment.stars} sao`}>
+                      {[1, 2, 3].map((s) => (
+                        <Star
+                          key={s}
+                          className={`h-5 w-5 ${
+                            s <= activeAssessment.stars
+                              ? 'fill-amber-400 text-amber-400'
+                              : 'text-slate-300'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <span className="text-[14px] font-black text-slate-800">
+                      {activeAssessment.overallScore}/100 điểm
+                    </span>
+                    <span className="text-[13px] font-bold text-slate-600">
+                      {activeAssessment.feedbackLevel === 'great'
+                        ? 'Tuyệt vời! Bé phát âm rất chuẩn!'
+                        : activeAssessment.feedbackLevel === 'good'
+                          ? 'Khá lắm! Bé thử đọc rõ hơn các từ màu cam/đỏ nhé.'
+                          : 'Cố lên! Bé nghe lại mẫu rồi thử đọc lại nhé.'}
+                    </span>
+                  </div>
                 )}
               </div>
 
