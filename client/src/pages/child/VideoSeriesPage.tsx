@@ -211,7 +211,7 @@ export const VideoSeriesPage: React.FC = () => {
           <div className="max-w-md rounded-[28px] border-2 border-amber-200 bg-white p-6 text-center">
             <AlertCircle className="mx-auto h-10 w-10 text-amber-500" aria-hidden="true" />
             <h1 className="mt-3 text-xl font-black text-slate-800">Chưa mở được bộ video</h1>
-            <p className="mt-1 text-sm font-bold text-slate-500">Con thử lại hoặc về danh sách khóa học nhé.</p>
+            <p className="mt-1 text-sm font-bold text-slate-500">Con thử lại hoặc quay lại danh sách video nhé.</p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               <button
                 type="button"
@@ -261,10 +261,10 @@ export const VideoSeriesPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={goLibrary}
-                    className="inline-flex min-h-9 items-center gap-0.5 rounded-lg text-xs font-black text-slate-600 transition-colors hover:text-indigo-700 cursor-pointer"
+                    className="inline-flex min-h-9 items-center gap-1 rounded-xl border-2 border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-black text-indigo-700 transition-colors hover:bg-indigo-100 cursor-pointer"
                   >
                     <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                    Danh sách Khóa học
+                    Quay lại danh sách video
                   </button>
                   <h1 className="mt-0.5 text-2xl font-black leading-tight text-slate-800 sm:text-3xl">
                     {detail.title}

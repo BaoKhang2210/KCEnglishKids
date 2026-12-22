@@ -361,14 +361,21 @@ async function getNotebook(childId, { now = new Date() } = {}) {
       .select('unitNumber bigQuestion storyTitle displayOrder')
       .sort({ unitNumber: 1 })
       .lean(),
-    Progress.find({ child: childId }).select('lesson').lean()
+    Progress.find({ child: childId })
+      .select('lesson completed stars stage1Completed stage2Completed stage3Completed stage3Games')
+      .lean()
   ]);
 
   const recordByWord = new Map();
   records.forEach((record) => {
     if (record.vocabulary?._id) recordByWord.set(String(record.vocabulary._id), record);
   });
-  const startedLessons = new Set(progress.filter((row) => row.lesson).map((row) => String(row.lesson)));
+  const startedLessons = new Set(progress
+    .filter((row) => row.lesson && (
+      row.completed || Number(row.stars) > 0 || row.stage1Completed || row.stage2Completed ||
+      row.stage3Completed || (row.stage3Games || []).length > 0
+    ))
+    .map((row) => String(row.lesson)));
   const placedWords = new Set();
 
   const unitMap = new Map(units.map((unit) => [String(unit._id), {
@@ -376,74 +383,119 @@ async function getNotebook(childId, { now = new Date() } = {}) {
     unitNumber: unit.unitNumber,
     title: `Unit ${unit.unitNumber}`,
     subtitle: unit.storyTitle || unit.bigQuestion || '',
+    topicName: '',
     icon: '🎒',
     color: '#F59E0B',
     lessons: [],
-    learnedWordIds: new Set(),
-    masteredWordIds: new Set(),
-    dueWordIds: new Set(),
-    totalWordIds: new Set(),
-    started: false
+    totalWordCount: 0,
+    learnedWordCount: 0,
+    masteredWordCount: 0,
+    dueWordCount: 0,
+    started: false,
+    _allVocabIds: new Set(),
+    _learnedVocabMap: new Map()
   }]));
+  const earliestUnitNumber = (lesson) => Math.min(...(lesson.curriculumUnits || []).map((unitRef) => {
+    const unit = unitMap.get(String(unitRef._id || unitRef));
+    return Number(unit?.unitNumber) || Number.MAX_SAFE_INTEGER;
+  }), Number.MAX_SAFE_INTEGER);
+  const orderedLessons = [...lessons].sort((a, b) =>
+    earliestUnitNumber(a) - earliestUnitNumber(b) ||
+    (Number(a.displayOrder) || 0) - (Number(b.displayOrder) || 0) ||
+    String(a._id).localeCompare(String(b._id))
+  );
 
-  for (const lesson of lessons) {
+  // Mastery is global to a vocabulary item. Keep repeated appearances in
+  // lessons of the same Unit, but assign the item to only one started Unit.
+  const wordOwnerById = new Map();
+  for (const lesson of orderedLessons) {
+    if (!startedLessons.has(String(lesson._id))) continue;
+    const lessonUnits = [...(lesson.curriculumUnits || [])].sort((a, b) => {
+      const unitA = unitMap.get(String(a._id || a));
+      const unitB = unitMap.get(String(b._id || b));
+      return (Number(unitA?.unitNumber) || 0) - (Number(unitB?.unitNumber) || 0);
+    });
+    for (const unitRef of lessonUnits) {
+      const unitId = String(unitRef._id || unitRef);
+      for (const vocabRef of lesson.vocabularyItems || []) {
+        const vocabId = String(vocabRef?._id || vocabRef);
+        if (recordByWord.has(vocabId) && !wordOwnerById.has(vocabId)) {
+          wordOwnerById.set(vocabId, { unitId });
+        }
+      }
+    }
+  }
+
+  for (const lesson of orderedLessons) {
     const lessonWords = [];
     const seen = new Set();
+    const lessonId = String(lesson._id);
+    const lessonStarted = startedLessons.has(lessonId);
     for (const vocabId of lesson.vocabularyItems || []) {
-      const id = String(vocabId);
+      const id = String(vocabId?._id || vocabId);
       if (seen.has(id)) continue;
       seen.add(id);
       placedWords.add(id);
+      if (!lessonStarted || !recordByWord.has(id)) continue;
       const record = recordByWord.get(id);
       if (record) lessonWords.push(toWordView(record, ageGroup));
     }
-    const lessonDue = lessonWords.filter((word) => word.dueOn && word.dueOn <= today).length;
-    const lessonMastered = lessonWords.filter((word) => word.mastered).length;
-
     for (const unitRef of lesson.curriculumUnits || []) {
       const unitId = String(unitRef._id || unitRef);
       const unit = unitMap.get(unitId);
       if (!unit) continue;
+      const unitLessonWords = lessonWords.filter((word) => {
+        const owner = wordOwnerById.get(word.vocabId);
+        return !owner || owner.unitId === unitId;
+      });
+      const unitLessonDue = unitLessonWords.filter((word) => word.dueOn && word.dueOn <= today).length;
+      const unitLessonMastered = unitLessonWords.filter((word) => word.mastered).length;
       const topic = lesson.topic || {};
+      if (!unit.topicName && (topic.englishName || topic.vietnameseName)) {
+        unit.topicName = topic.englishName || topic.vietnameseName;
+      }
       if (unit.icon === '🎒' && topic.icon) unit.icon = topic.icon;
       if (topic.colorCode) unit.color = topic.colorCode;
+      const lessonVocabularyIds = new Set((lesson.vocabularyItems || []).map((id) => String(id?._id || id)));
+      lessonVocabularyIds.forEach((id) => unit._allVocabIds.add(id));
+      unitLessonWords.forEach((word) => {
+        if (!unit._learnedVocabMap.has(word.vocabId)) {
+          unit._learnedVocabMap.set(word.vocabId, word);
+        }
+      });
       unit.lessons.push({
         _id: lesson._id,
         title: lesson.title,
         vietnameseTitle: lesson.vietnameseTitle || '',
         displayOrder: Number(lesson.displayOrder) || 0,
-        totalWords: (lesson.vocabularyItems || []).length,
-        learnedWords: lessonWords.length,
-        masteredWords: lessonMastered,
-        dueWords: lessonDue,
-        words: lessonWords
+        totalWords: lessonVocabularyIds.size,
+        learnedWords: unitLessonWords.length,
+        masteredWords: unitLessonMastered,
+        dueWords: unitLessonDue,
+        words: unitLessonWords
       });
-      (lesson.vocabularyItems || []).forEach((id) => unit.totalWordIds.add(String(id)));
-      lessonWords.forEach((word) => {
-        unit.learnedWordIds.add(word.vocabId);
-        if (word.mastered) unit.masteredWordIds.add(word.vocabId);
-        if (word.dueOn && word.dueOn <= today) unit.dueWordIds.add(word.vocabId);
-      });
-      if (startedLessons.has(String(lesson._id))) unit.started = true;
+      if (lessonStarted && unitLessonWords.length > 0) unit.started = true;
     }
   }
 
   const unitViews = units.map((unit) => {
     const entry = unitMap.get(String(unit._id));
-    const learned = entry.learnedWordIds.size;
-    const locked = !entry.started && learned === 0 && Number(unit.unitNumber) > 1;
+    const locked = !entry.started && Number(unit.unitNumber) > 1;
+    const learnedList = Array.from(entry._learnedVocabMap.values());
+    const masteredCount = learnedList.filter((word) => word.mastered).length;
+    const dueCount = learnedList.filter((word) => word.dueOn && word.dueOn <= today).length;
     return {
       _id: entry._id,
       unitNumber: entry.unitNumber,
       title: entry.title,
-      subtitle: entry.subtitle,
+      subtitle: entry.topicName || entry.subtitle,
       icon: entry.icon,
       color: entry.color,
       locked,
-      totalWords: entry.totalWordIds.size,
-      learnedWords: learned,
-      masteredWords: entry.masteredWordIds.size,
-      dueWords: entry.dueWordIds.size,
+      totalWords: entry._allVocabIds.size,
+      learnedWords: learnedList.length,
+      masteredWords: masteredCount,
+      dueWords: dueCount,
       lessons: locked ? [] : entry.lessons.sort((a, b) => a.displayOrder - b.displayOrder)
     };
   });

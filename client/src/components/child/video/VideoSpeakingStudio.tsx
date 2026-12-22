@@ -28,7 +28,14 @@ export const VideoSpeakingStudio: React.FC<VideoSpeakingStudioProps> = ({
   const [recordingIdx, setRecordingIdx] = useState<number | null>(null);
   const [recordings, setRecordings] = useState<Record<number, string>>({});
   const [assessingIdx, setAssessingIdx] = useState<number | null>(null);
-  const [assessments, setAssessments] = useState<Record<number, SpeakingAssessmentResult>>({});
+  const [assessments, setAssessments] = useState<Record<string, SpeakingAssessmentResult>>(() => {
+    try {
+      const raw = localStorage.getItem('kc_video_speaking_assessments');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
   const [error, setError] = useState('');
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -45,8 +52,9 @@ export const VideoSpeakingStudio: React.FC<VideoSpeakingStudioProps> = ({
   const safeIndex = Math.min(Math.max(selectedIndex, 0), Math.max(cues.length - 1, 0));
   const activeCue = cues[safeIndex] || null;
   const done = activeCue ? doneSet.has(activeCue.idx) : false;
+  const cueKey = (cue: VideoCue) => `${cue.idx}:${cue.text}`;
   const recordingUrl = activeCue ? recordings[activeCue.idx] : undefined;
-  const activeAssessment = activeCue ? assessments[activeCue.idx] : undefined;
+  const activeAssessment = activeCue ? assessments[cueKey(activeCue)] : undefined;
   const isAssessing = activeCue ? assessingIdx === activeCue.idx : false;
   const isRecording = recordingIdx !== null && recordingIdx === safeIndex;
 
@@ -61,7 +69,19 @@ export const VideoSpeakingStudio: React.FC<VideoSpeakingStudioProps> = ({
         language: 'en-US'
       });
       if (res?.data) {
-        setAssessments((current) => ({ ...current, [cue.idx]: res.data }));
+        setAssessments((current) => {
+          const next = { ...current, [cueKey(cue)]: res.data };
+          try {
+            localStorage.setItem('kc_video_speaking_assessments', JSON.stringify(next));
+          } catch {
+            // Ignore storage quota errors.
+          }
+          return next;
+        });
+        if (res.data.overallScore >= 70) {
+          setLocalDone((current) => (current.includes(cue.idx) ? current : [...current, cue.idx]));
+          onSpeakCue(cue);
+        }
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Chưa chấm điểm được. Bé thử lại nhé.';
@@ -278,29 +298,78 @@ export const VideoSpeakingStudio: React.FC<VideoSpeakingStudioProps> = ({
                   </div>
                 )}
                 {!isAssessing && activeAssessment && (
-                  <div className="mt-3 flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white/90 px-4 py-2.5 shadow-xs">
-                    <div className="flex items-center gap-1" aria-label={`${activeAssessment.stars} sao`}>
-                      {[1, 2, 3].map((s) => (
-                        <Star
-                          key={s}
-                          className={`h-5 w-5 ${
-                            s <= activeAssessment.stars
-                              ? 'fill-amber-400 text-amber-400'
-                              : 'text-slate-300'
-                          }`}
-                        />
-                      ))}
+                  <div className="mt-3 w-full rounded-2xl border border-slate-200 bg-white/95 px-4 py-3 text-left shadow-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-0.5" aria-label={`${activeAssessment.stars} sao`}>
+                          {[1, 2, 3].map((s) => (
+                            <Star
+                              key={s}
+                              className={`h-5 w-5 ${
+                                s <= activeAssessment.stars
+                                  ? 'fill-amber-400 text-amber-400'
+                                  : 'text-slate-300'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                        <span className="text-[15px] font-black text-slate-900">
+                          Đúng {activeAssessment.overallScore}%
+                        </span>
+                      </div>
+                      <span className="text-[12px] font-bold text-slate-600">
+                        {activeAssessment.feedbackLevel === 'great'
+                          ? 'Tuyệt vời! Bé phát âm rất chuẩn!'
+                          : activeAssessment.feedbackLevel === 'good'
+                            ? 'Khá lắm! Bé thử đọc rõ hơn các từ màu cam/đỏ nhé.'
+                            : 'Cố lên! Bé nghe lại mẫu rồi thử đọc lại nhé.'}
+                      </span>
                     </div>
-                    <span className="text-[14px] font-black text-slate-800">
-                      {activeAssessment.overallScore}/100 điểm
-                    </span>
-                    <span className="text-[13px] font-bold text-slate-600">
-                      {activeAssessment.feedbackLevel === 'great'
-                        ? 'Tuyệt vời! Bé phát âm rất chuẩn!'
-                        : activeAssessment.feedbackLevel === 'good'
-                          ? 'Khá lắm! Bé thử đọc rõ hơn các từ màu cam/đỏ nhé.'
-                          : 'Cố lên! Bé nghe lại mẫu rồi thử đọc lại nhé.'}
-                    </span>
+
+                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className={`h-full rounded-full transition-all ${
+                          activeAssessment.overallScore >= 75
+                            ? 'bg-emerald-500'
+                            : activeAssessment.overallScore >= 50
+                              ? 'bg-amber-500'
+                              : 'bg-rose-500'
+                        }`}
+                        style={{ width: `${Math.min(100, Math.max(0, activeAssessment.overallScore))}%` }}
+                      />
+                    </div>
+
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-slate-500">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span>Phát âm: <strong className="text-slate-800">{activeAssessment.scores.accuracy}%</strong></span>
+                        <span>Trôi chảy: <strong className="text-slate-800">{activeAssessment.scores.fluency}%</strong></span>
+                        <span>Đầy đủ: <strong className="text-slate-800">{activeAssessment.scores.completeness}%</strong></span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-500" />Đúng</span>
+                        <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-amber-500" />Gần đúng</span>
+                        <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-rose-500" />Cần sửa</span>
+                      </div>
+                    </div>
+                    {activeAssessment.words.some((w) => w.status !== 'good') && (
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2 text-[11px] font-bold">
+                        <span className="text-slate-500">Từ cần chú ý:</span>
+                        {activeAssessment.words
+                          .filter((w) => w.status !== 'good')
+                          .map((w, idx) => (
+                            <span
+                              key={`${w.word}-${idx}`}
+                              className={`rounded-md px-2 py-0.5 ${
+                                w.status === 'needs_work'
+                                  ? 'bg-rose-50 text-rose-700'
+                                  : 'bg-amber-50 text-amber-700'
+                              }`}
+                            >
+                              {w.word} ({w.errorType === 'Omission' ? 'Đọc thiếu' : `${w.score}%`})
+                            </span>
+                          ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -361,23 +430,9 @@ export const VideoSpeakingStudio: React.FC<VideoSpeakingStudioProps> = ({
                   <Play className="h-[18px] w-[18px] fill-indigo-800" aria-hidden="true" />
                   Nghe lại
                 </button>
-                <button
-                  type="button"
-                  onClick={markDone}
-                  disabled={done || isRecording}
-                  aria-pressed={done}
-                  className={`inline-flex min-h-12 items-center gap-2 rounded-xl px-4 text-[13px] font-black shadow-sm transition-colors disabled:cursor-default cursor-pointer sm:text-sm ${
-                    done
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50'
-                  }`}
-                >
-                  <CheckCircle2 className="h-[18px] w-[18px]" aria-hidden="true" />
-                  {done ? 'Bé đã nói xong' : 'Đánh dấu bé đã nói xong'}
-                </button>
               </div>
 
-              {done ? (
+              {done && (
                 <div
                   role="status"
                   aria-live="polite"
@@ -387,20 +442,29 @@ export const VideoSpeakingStudio: React.FC<VideoSpeakingStudioProps> = ({
                     <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[15px] font-black text-emerald-900 sm:text-[16px]">Bé đã nói xong câu này!</p>
+                    <p className="text-[15px] font-black text-emerald-900 sm:text-[16px]">
+                      {activeAssessment
+                        ? `Bé đã nói xong câu này! (Đạt ${activeAssessment.overallScore}%)`
+                        : 'Bé đã nói xong câu này!'}
+                    </p>
                     <p className="text-[12px] font-bold text-emerald-700 sm:text-[13px]">
                       Giỏi quá! Bé bấm “Câu tiếp theo” để nói câu kế tiếp nhé.
                     </p>
                   </div>
                 </div>
-              ) : (
-                <p className="mt-4 max-w-xl text-[12px] font-bold leading-relaxed text-slate-500 sm:text-[13px]">
-                  Nghe câu mẫu, nói lại thật to rồi nghe lại bản ghi của bé. Khi nói xong, bé bấm nút màu xanh lá nhé!
-                </p>
               )}
-              <p className="mt-2 text-[12px] font-bold text-slate-400">
-                Đã nói xong {doneCount}/{cues.length} câu
-              </p>
+              <div className="mt-4 w-full max-w-md">
+                <div className="mb-1 flex items-center justify-between text-[11px] font-black text-slate-500">
+                  <span>Tiến độ luyện nói</span>
+                  <span className="tabular-nums">{doneCount}/{cues.length} câu</span>
+                </div>
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                    style={{ width: `${cues.length ? Math.round((doneCount / cues.length) * 100) : 0}%` }}
+                  />
+                </div>
+              </div>
             </>
           ) : (
             <p className="mt-4 text-sm font-black text-slate-700">Bài này chưa có câu để luyện nói.</p>
@@ -424,7 +488,7 @@ export const VideoSpeakingStudio: React.FC<VideoSpeakingStudioProps> = ({
         </button>
         <button
           type="button"
-          disabled={safeIndex >= cues.length - 1}
+          disabled={safeIndex >= cues.length - 1 || !done}
           onClick={() => goTo(safeIndex + 1)}
           className={`inline-flex h-11 items-center gap-1 rounded-xl px-5 text-[13px] font-black text-white shadow-sm transition-colors disabled:opacity-40 cursor-pointer ${
             done
