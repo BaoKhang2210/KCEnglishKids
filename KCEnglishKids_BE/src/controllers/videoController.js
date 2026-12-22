@@ -1,3 +1,4 @@
+const { assessPronunciation } = require('../services/pronunciationAssessment');
 const {
   VideoSeries,
   VideoEpisode,
@@ -618,6 +619,16 @@ const createReport = async (req, res, next) => {
   }
 };
 
+const assessSpeaking = async (req, res, next) => {
+  try {
+    const { audioBase64, referenceText, language } = req.body || {};
+    const result = await assessPronunciation({ audioBase64, referenceText, language });
+    res.status(200).json({ success: true, data: result });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   listSeries,
   getSeries,
@@ -626,5 +637,6 @@ module.exports = {
   continueWatching,
   saveProgress,
   toggleFavorite,
-  createReport
+  createReport,
+  assessSpeaking
 };

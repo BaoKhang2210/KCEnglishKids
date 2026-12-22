@@ -202,6 +202,27 @@ export interface VideoCue {
   translationVi?: string;
 }
 
+export interface SpeakingWordAssessment {
+  word: string;
+  score: number;
+  errorType: string;
+  status: 'good' | 'fair' | 'needs_work';
+}
+
+export interface SpeakingAssessmentResult {
+  referenceText: string;
+  recognizedText: string;
+  overallScore: number;
+  stars: 1 | 2 | 3;
+  feedbackLevel: 'great' | 'good' | 'try_again';
+  scores: {
+    accuracy: number;
+    fluency: number;
+    completeness: number;
+  };
+  words: SpeakingWordAssessment[];
+}
+
 export interface VideoVocabulary {
   word: string;
   meaningVi?: string;

@@ -9,7 +9,8 @@ const {
   continueWatching,
   saveProgress,
   toggleFavorite,
-  createReport
+  createReport,
+  assessSpeaking
 } = require('../controllers/videoController');
 
 router.get('/series', optionalProtect, listSeries);
@@ -20,5 +21,6 @@ router.get('/continue', protect, continueWatching);
 router.put('/progress/:episodeId', protect, saveProgress);
 router.post('/series/:seriesId/favorite', protect, toggleFavorite);
 router.post('/reports', protect, createReport);
+router.post('/speaking/assess', protect, assessSpeaking);
 
 module.exports = router;

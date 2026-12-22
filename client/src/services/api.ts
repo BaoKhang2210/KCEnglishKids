@@ -1023,3 +1023,8 @@ export const streakApi = {
     api.post(`/children/${childId}/streak/test-level`, { streak })
 };
 
+export const videoSpeakingApi = {
+  assess: (payload: { audioBase64: string; referenceText: string; language?: string }) =>
+    api.post('/videos/speaking/assess', payload)
+};
+
