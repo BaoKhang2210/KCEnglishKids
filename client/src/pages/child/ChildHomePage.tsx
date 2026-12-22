@@ -6,7 +6,6 @@ import {
   Sparkles,
   Star,
   Trophy,
-  Compass,
   ArrowRight,
   Gift,
   X
@@ -303,9 +302,7 @@ export const ChildHomePage: React.FC = () => {
   const ledger = rewards?.starLedger;
   const totalStars = rewards?.totalStars ?? (ledger?.totalStars ?? 0);
   const completedLessons = rewards?.completedLessons ?? ledger?.completedLessons ?? 0;
-  const totalUnits = ledger?.units.length ?? units.length;
   const completedUnits = rewards?.completedUnits ?? ledger?.completedUnits ?? 0;
-  const ledgerCompletedUnits = ledger?.completedUnits ?? 0;
   const ledgerUnitsById = new Map((ledger?.units || []).map(unit => [unit.id, unit]));
   const displayUnits = units.map(unit => {
     const starUnit = ledgerUnitsById.get(String(unit._id));
@@ -455,29 +452,7 @@ export const ChildHomePage: React.FC = () => {
             <>
               {/* ==================== TAB 1: HÀNH TRÌNH HỌC (CURRICULUM PATH) ==================== */}
               {activeTab === 'path' && (
-                <section className="space-y-10">
-                  {/* Header */}
-                  <div className="flex items-end justify-between flex-wrap gap-2">
-                    <div>
-                      <div className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-orange-600 bg-orange-100 px-3 py-1 rounded-full mb-1">
-                        <Compass className="w-3.5 h-3.5" />
-                        Hành trình khám phá theo Unit
-                      </div>
-                      <h2 className="text-2xl sm:text-3xl font-black text-slate-800">
-                        Hành trình khám phá Unit
-                      </h2>
-                      <p className="text-sm font-bold text-slate-500">
-                        {getBookBadgeText(ageCode)}
-                      </p>
-                    </div>
-                    <div className="bg-amber-100 border-2 border-amber-300 px-4 py-2 rounded-2xl flex items-center gap-2 shadow-xs">
-                      <Trophy className="w-5 h-5 text-amber-600" />
-                      <span className="text-sm font-black text-amber-900">
-                        Unit hoàn thành: {ledger ? ledgerCompletedUnits : '…'} trên {totalUnits}
-                      </span>
-                    </div>
-                  </div>
-
+                <section className="space-y-6">
                   {/* Board-game journey map (2026-11 redesign) */}
                   {displayUnits.length > 0 && (
                     <JourneyRoadmap

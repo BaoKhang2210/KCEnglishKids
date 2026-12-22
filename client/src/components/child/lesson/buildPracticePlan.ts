@@ -489,6 +489,7 @@ export function buildPracticeQuestions(
   _unitNumber = 1,
   _lessonNumber = 1,
   savedVariantByWordId: Record<string, RoundOneVariant> = {},
+  distractorVocabulary: Vocabulary[] = []
 ): PracticePlanConfig {
   const wordsByMeaning = new Map<string, Vocabulary>();
   for (const word of vocabulary) {
@@ -513,9 +514,17 @@ export function buildPracticeQuestions(
     use = USE_ACTIVITIES[1];
   }
 
+  const distractorPool = (() => {
+    const map = new Map<string, Vocabulary>();
+    for (const w of [...uniqueWords, ...distractorVocabulary]) {
+      const id = w._id || (w as any).id || w.english;
+      if (id && !map.has(id)) map.set(id, w);
+    }
+    return [...map.values()];
+  })();
   const makeChoices = (target: Vocabulary, count: number) => {
     const targetId = target._id || (target as any).id || target.english;
-    const distractors = pickDistractors(target, uniqueWords, Math.min(count - 1, uniqueWords.length - 1), vocabStats[targetId]?.confusions);
+    const distractors = pickDistractors(target, distractorPool, Math.min(count - 1, distractorPool.length - 1), vocabStats[targetId]?.confusions);
     return shuffle([target, ...distractors]);
   };
 

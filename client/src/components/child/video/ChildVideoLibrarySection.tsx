@@ -435,33 +435,22 @@ export const ChildVideoLibrarySection: React.FC<ChildVideoLibrarySectionProps> =
 
   return (
     <section className="space-y-5" aria-labelledby="video-library-heading">
-      <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-indigo-600 via-sky-600 to-teal-500 px-5 py-6 text-white shadow-lg">
-        <span className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/10" />
-        <span className="pointer-events-none absolute -bottom-16 left-1/3 h-32 w-32 rounded-full bg-white/10" />
-        <div className="relative z-10">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-black uppercase tracking-wider">
-            <Film className="h-3.5 w-3.5" aria-hidden="true" />
-            Video English
-          </span>
-          <h1 id="video-library-heading" className="mt-2 text-2xl font-black leading-tight sm:text-3xl">
-            🎬 Học Tiếng Anh Qua Video Hoạt Hình
-          </h1>
-          <p className="mt-2 max-w-3xl text-sm font-bold text-sky-50">
-            {catalogue
-              ? `${catalogue.total} bộ video · ${catalogue.totalEpisodes.toLocaleString('vi-VN')} tập hoạt hình`
-              : 'Kho video hoạt hình'}{' '}
-            với phụ đề từng câu, luyện đọc và lồng tiếng, chia theo 5 cấp độ từ Làm quen đến Thử thách.
-          </p>
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {['Phụ đề từng câu', 'Luyện đọc', 'Luyện nói', 'Lồng tiếng'].map((skill) => (
-              <span
-                key={skill}
-                className="rounded-full border border-white/30 bg-white/15 px-2.5 py-1 text-[11px] font-black text-white"
-              >
-                {skill}
-              </span>
-            ))}
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-600 via-sky-600 to-teal-500 px-5 py-3.5 text-white shadow-md">
+        <span className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-white/10" />
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h1 id="video-library-heading" className="text-xl font-black leading-tight sm:text-2xl">
+              🎬 Học Tiếng Anh Qua Video Hoạt Hình
+            </h1>
+            <p className="mt-1 text-xs font-bold text-sky-50 sm:text-sm">
+              5 cấp độ (Làm quen – Thử thách) · Nghe video, Đọc phụ đề, Luyện nói, Bài tập &amp; Lồng tiếng.
+            </p>
           </div>
+          {catalogue && (
+            <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-black text-white">
+              {catalogue.total} bộ · {catalogue.totalEpisodes.toLocaleString('vi-VN')} tập
+            </span>
+          )}
         </div>
       </section>
 

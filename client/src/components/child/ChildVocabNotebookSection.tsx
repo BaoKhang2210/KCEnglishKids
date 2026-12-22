@@ -25,8 +25,10 @@ import type {
   VocabNotebook,
   VocabNotebookLesson,
   VocabNotebookUnit,
-  VocabReviewWord
+  VocabReviewWord,
+  Vocabulary
 } from '../../types';
+import { Stage2PracticeFlow } from './lesson/Stage2PracticeFlow';
 import { vocabReviewService } from '../../services/vocabReviewService';
 import { vocabMasteryService } from '../../services/vocabMasteryService';
 import { clientStateApi } from '../../services/api';
@@ -148,10 +150,56 @@ const FilterButton: React.FC<{ value: FilterType; label: string; count: number; 
   </button>
 );
 
-const WordMarks: React.FC<{ word: VocabReviewWord; ageGroup: AgeGroupCode; size?: 'sm' | 'md' }> = ({ word, ageGroup, size = 'sm' }) => {
-  if (!word.lastRounds.some((round) => round.code != null)) return null;
-  return <Stage2RoundMarks rounds={word.lastRounds as any} ageGroup={ageGroup} size={size} />;
-};
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+type WordStage = 'learning' | 'familiar' | 'mastered';
+
+function getWordStage(
+  word: VocabReviewWord,
+  override?: { status: WordStage; updatedAt: number }
+): WordStage {
+  if (word.mastered || override?.status === 'mastered') return 'mastered';
+  if (override?.status === 'familiar') return 'familiar';
+  const hasRounds = Array.isArray(word.lastRounds) && word.lastRounds.some((r) => r.code != null);
+  if (hasRounds && word.lastRounds.every((r) => r.code == null || r.correct !== false)) {
+    return 'familiar';
+  }
+  return 'learning';
+}
+
+function WordStageBadge({ stage }: { stage: WordStage }) {
+  if (stage === 'mastered') {
+    return (
+      <span className="whitespace-nowrap rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-black text-emerald-800">
+        Thành thạo
+      </span>
+    );
+  }
+  if (stage === 'familiar') {
+    return (
+      <span className="whitespace-nowrap rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-black text-sky-800">
+        Làm quen
+      </span>
+    );
+  }
+  return (
+    <span className="whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-black text-amber-700">
+      Đang học
+    </span>
+  );
+}
+
+const toStage2Vocabulary = (word: VocabReviewWord): Vocabulary => ({
+  _id: word.vocabId,
+  english: word.english,
+  vietnamese: word.vietnamese || '',
+  pronunciation: word.pronunciation || '',
+  imageUrl: word.imageUrl || '',
+  audioUrl: word.audioUrl || '',
+  category: word.category || 'general',
+  exampleSentence: word.exampleSentence || '',
+  exampleSentenceVietnamese: word.exampleSentenceVietnamese || '',
+});
 
 const WordCard: React.FC<{
   word: VocabReviewWord;
@@ -180,7 +228,7 @@ const WordCard: React.FC<{
         : <Sparkles aria-hidden="true" className="h-8 w-8 text-amber-400" />}
     </span>
     {showEnglish && <span className="max-w-full truncate text-lg font-black capitalize text-slate-900 sm:text-xl">{word.english}</span>}
-    <WordMarks word={word} ageGroup={ageGroup} />
+    <WordStageBadge stage={getWordStage(word)} />
     {confirmed && <MemoryTreeIcon level={word.level} maxLevel={word.maxLevel} mastered={word.mastered} className="h-8 w-8" />}
   </button>;
 };
@@ -303,14 +351,14 @@ export const ChildVocabNotebookSection: React.FC<ChildVocabNotebookSectionProps>
   const childId = (user as any)?.id || (user as any)?._id || 'guest';
   const ageGroup: AgeGroupCode = (user as any)?.ageGroupCode || '4-5';
 
-  const [notebook, setNotebook] = useState<VocabNotebook | null>(null);
+  const [rawNotebook, setRawNotebook] = useState<VocabNotebook | null>(null);
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
   const [loadError, setLoadError] = useState('');
 
   const [unitId, setUnitId] = useState<string | null>(null);
   const [lessonId, setLessonId] = useState<string | null>(null);
-  const [filter, setFilter] = useState<FilterType>('all');
+  const [filter, setFilter] = useState<'all' | 'learning' | 'familiar' | 'mastered'>('all');
 
   const [parentMode, setParentMode] = useState(false);
   const [showParentGate, setShowParentGate] = useState(false);
@@ -318,6 +366,85 @@ export const ChildVocabNotebookSection: React.FC<ChildVocabNotebookSectionProps>
   const [opinions, setOpinions] = useState<Record<string, number>>(() => readOpinions(childId));
 
   const [selected, setSelected] = useState<VocabReviewWord | null>(null);
+  const [stageOverrides, setStageOverrides] = useState<Record<string, { status: WordStage; updatedAt: number }>>(() => {
+    try {
+      const raw = localStorage.getItem('kc_notebook_word_stages');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [stage2Practice, setStage2Practice] = useState<{
+    words: VocabReviewWord[];
+    distractors: VocabReviewWord[];
+    title: string;
+    startedAt: number;
+  } | null>(null);
+  const notebook = useMemo(() => {
+    if (!rawNotebook) return null;
+    if (!Object.keys(stageOverrides).length) return rawNotebook;
+    const applyOverride = (w: VocabReviewWord): VocabReviewWord => {
+      const ov = stageOverrides[w.vocabId];
+      if (!ov) return w;
+      if (ov.status === 'mastered') return { ...w, mastered: true, dueOn: null };
+      if (ov.status === 'familiar') {
+        const dueDate = new Date(ov.updatedAt + SEVEN_DAYS_MS).toISOString().slice(0, 10);
+        return { ...w, mastered: false, dueOn: dueDate, lastRounds: [{ code: 1, correct: true }] };
+      }
+      return w;
+    };
+    const nextDue = (rawNotebook.dueToday || []).filter((w) => {
+      const ov = stageOverrides[w.vocabId];
+      if (!ov) return true;
+      if (ov.status === 'mastered') return false;
+      if (ov.status === 'familiar') return Date.now() - ov.updatedAt >= SEVEN_DAYS_MS;
+      return true;
+    });
+    let extraMastered = 0;
+    const seenExtra = new Set<string>();
+    const nextUnits = (rawNotebook.units || []).map((u) => {
+      const nextLessons = (u.lessons || []).map((l) => {
+        const nextWords = (l.words || []).map((w) => {
+          const ov = stageOverrides[w.vocabId];
+          if (ov?.status === 'mastered' && !w.mastered && !seenExtra.has(w.vocabId)) {
+            seenExtra.add(w.vocabId);
+            extraMastered += 1;
+          }
+          return applyOverride(w);
+        });
+        return {
+          ...l,
+          words: nextWords,
+          masteredWords: nextWords.filter((w) => w.mastered).length,
+          dueWords: nextWords.filter((w) => Boolean(w.dueOn) && Boolean(rawNotebook.today) && w.dueOn! <= rawNotebook.today).length
+        };
+      });
+      return {
+        ...u,
+        lessons: nextLessons,
+        masteredWordCount: nextLessons.reduce((sum, l) => sum + l.masteredWords, 0),
+        dueWordCount: nextLessons.reduce((sum, l) => sum + l.dueWords, 0)
+      };
+    });
+    return {
+      ...rawNotebook,
+      dueToday: nextDue,
+      units: nextUnits,
+      summary: {
+        ...rawNotebook.summary,
+        dueToday: nextDue.length,
+        mastered: Math.min(rawNotebook.summary.total, rawNotebook.summary.mastered + extraMastered)
+      }
+    };
+  }, [rawNotebook, stageOverrides]);
+  const practiceVocab = useMemo(
+    () => (stage2Practice ? stage2Practice.words.map(toStage2Vocabulary) : []),
+    [stage2Practice]
+  );
+  const practiceDistractors = useMemo(
+    () => (stage2Practice ? stage2Practice.distractors.map(toStage2Vocabulary) : []),
+    [stage2Practice]
+  );
   const [detailList, setDetailList] = useState<VocabReviewWord[]>([]);
   const [micState, setMicState] = useState<MicState>('idle');
   const [micMessage, setMicMessage] = useState('');
@@ -341,18 +468,18 @@ export const ChildVocabNotebookSection: React.FC<ChildVocabNotebookSectionProps>
 
   const refresh = useCallback(async () => {
     if (!childId || childId === 'guest') {
-      setNotebook(offlineNotebook(childId, ageGroup));
+      setRawNotebook(offlineNotebook(childId, ageGroup));
       setOffline(true);
       setLoading(false);
       return;
     }
     try {
       const data = await vocabReviewService.getNotebook(childId);
-      setNotebook(data);
+      setRawNotebook(data);
       setOffline(false);
       setLoadError('');
     } catch {
-      setNotebook((current) => current || offlineNotebook(childId, ageGroup));
+      setRawNotebook((current) => current || offlineNotebook(childId, ageGroup));
       setOffline(true);
       setLoadError('Không tải được sổ từ. Bé thử lại nhé.');
     } finally {
@@ -433,11 +560,9 @@ export const ChildVocabNotebookSection: React.FC<ChildVocabNotebookSectionProps>
   const activeLesson = activeUnit && lessonId ? activeUnit.lessons.find((lesson) => lesson._id === lessonId) || null : null;
 
   const filterWords = useCallback((words: VocabReviewWord[]) => {
-    const today = notebook?.today || '';
-    if (filter === 'mastered') return words.filter((word) => word.mastered);
-    if (filter === 'due') return words.filter((word) => Boolean(word.dueOn) && Boolean(today) && word.dueOn! <= today);
-    return words;
-  }, [filter, notebook?.today]);
+    if (filter === 'all') return words;
+    return words.filter((word) => getWordStage(word, stageOverrides[word.vocabId]) === filter);
+  }, [filter, stageOverrides]);
 
   const lessonWords = useMemo(() => activeLesson ? filterWords(activeLesson.words) : [], [activeLesson, filterWords]);
   const allWords = useMemo(() => {
@@ -635,23 +760,57 @@ export const ChildVocabNotebookSection: React.FC<ChildVocabNotebookSectionProps>
     />;
   }
 
-  const header = <header className="shrink-0 rounded-3xl border-2 border-emerald-100 bg-gradient-to-r from-teal-700 via-emerald-700 to-amber-700 p-2.5 text-white shadow-md sm:p-3">
+  const header = <header className="shrink-0 rounded-3xl border-2 border-sky-200 bg-gradient-to-r from-sky-500 via-teal-400 to-emerald-400 p-3 text-white shadow-md sm:p-4">
     <div className="flex items-center gap-2">
       <KokoMascot state="happy" size="sm" interactive={false} />
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h2 className="text-xl font-black sm:text-2xl">Sổ từ của bé</h2>
-          <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-black sm:text-sm">{notebook?.summary.mastered || 0}/{notebook?.summary.total || 0} từ đã thuộc</span>
-        </div>
-        <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-black/25" role="progressbar" aria-label="Tiến độ từ đã thuộc" aria-valuemin={0} aria-valuemax={notebook?.summary.total || 0} aria-valuenow={notebook?.summary.mastered || 0}>
-          <div className="h-full rounded-full bg-amber-300" style={{ width: `${averageScore}%` }} />
+        <h2 className="text-xl font-black sm:text-2xl">Sổ từ của bé</h2>
+        <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="rounded-2xl bg-white/95 px-2.5 py-1.5 text-center shadow-xs">
+            <div className="text-base font-black leading-tight text-slate-800 sm:text-lg">
+              {allWords.length}
+            </div>
+            <div className="text-[11px] font-bold text-slate-500">Tổng đã học</div>
+          </div>
+          <div className="rounded-2xl bg-amber-50/95 px-2.5 py-1.5 text-center shadow-xs">
+            <div className="text-base font-black leading-tight text-amber-700 sm:text-lg">
+              {allWords.filter((w) => getWordStage(w, stageOverrides[w.vocabId]) === 'learning').length}
+            </div>
+            <div className="text-[11px] font-bold text-amber-600">Đang học</div>
+          </div>
+          <div className="rounded-2xl bg-sky-50/95 px-2.5 py-1.5 text-center shadow-xs">
+            <div className="text-base font-black leading-tight text-sky-700 sm:text-lg">
+              {allWords.filter((w) => getWordStage(w, stageOverrides[w.vocabId]) === 'familiar').length}
+            </div>
+            <div className="text-[11px] font-bold text-sky-600">Làm quen</div>
+          </div>
+          <div className="rounded-2xl bg-emerald-50/95 px-2.5 py-1.5 text-center shadow-xs">
+            <div className="text-base font-black leading-tight text-emerald-700 sm:text-lg">
+              {allWords.filter((w) => getWordStage(w, stageOverrides[w.vocabId]) === 'mastered').length}
+            </div>
+            <div className="text-[11px] font-bold text-emerald-600">Thành thạo</div>
+          </div>
         </div>
       </div>
-      <button type="button" onClick={() => setShowParentGate(true)} aria-label="Mở xác nhận Góc phụ huynh" className="min-h-12 shrink-0 rounded-xl bg-white/20 px-2 text-xs font-black text-white underline underline-offset-2">Góc phụ huynh</button>
     </div>
     <div className="mt-2">
       {notebook?.summary.dueToday
-        ? <button type="button" onClick={() => void startQuickReview()} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-300 to-orange-400 px-3 text-base font-black text-amber-950 shadow"><Droplets className="h-5 w-5" /><span>Cần ôn hôm nay · {notebook.summary.dueToday} từ</span></button>
+        ? <button type="button" onClick={() => {
+            const pool = notebook?.dueToday || [];
+            if (!pool.length) return;
+            sfx.playPop();
+            const words = pool.slice(0, 5);
+            const ids = new Set(words.map((w) => w.vocabId));
+            setStage2Practice({
+              words,
+              distractors: pool.filter((w) => !ids.has(w.vocabId)),
+              title: `Ôn tập ${words.length} từ`,
+              startedAt: Date.now()
+            });
+          }} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-300 to-orange-400 px-3 text-base font-black text-amber-950 shadow cursor-pointer">
+            <Sparkles className="h-5 w-5" />
+            <span>Ôn {Math.min(5, notebook.summary.dueToday)} từ · Cần ôn hôm nay ({notebook.summary.dueToday} từ)</span>
+          </button>
         : <button type="button" onClick={() => onNavigateTab('games')} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-white/15 px-3 text-base font-black text-white"><Gamepad2 className="h-5 w-5" /><span>Bé làm tốt lắm! Chơi trò chơi nào</span></button>}
     </div>
   </header>;
@@ -660,10 +819,19 @@ export const ChildVocabNotebookSection: React.FC<ChildVocabNotebookSectionProps>
     {(notebook?.dueToday?.length || 0) > 0 && <section aria-label="Cần ôn hôm nay">
       <h3 className="mb-1.5 flex items-center gap-2 text-lg font-black text-slate-900"><Droplets className="h-5 w-5 text-sky-600" />Cần ôn hôm nay<span className="text-sm font-bold text-slate-600">· {notebook?.summary.dueToday} từ</span></h3>
       <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-        {(notebook?.dueToday || []).map((word) => <button key={word.vocabId} type="button" onClick={() => openDetail(word, notebook?.dueToday || [])} aria-label={`Ôn từ ${word.english} hôm nay`} className="flex w-24 shrink-0 flex-col items-center gap-1 rounded-2xl border-2 border-sky-200 bg-sky-50 p-1.5 text-center">
+        {(notebook?.dueToday || []).map((word) => <button key={word.vocabId} type="button" onClick={() => {
+          sfx.playPop();
+          const distractors = (notebook?.dueToday || []).filter((w) => w.vocabId !== word.vocabId);
+          setStage2Practice({
+            words: [word],
+            distractors,
+            title: word.english,
+            startedAt: Date.now()
+          });
+        }} aria-label={`Ôn từ ${word.english} hôm nay`} className="flex w-28 shrink-0 flex-col items-center gap-1 rounded-2xl border-2 border-sky-200 bg-sky-50 p-2 text-center cursor-pointer">
           {word.imageUrl ? <img src={word.imageUrl} alt="" className="h-14 w-14 object-contain" /> : <Sparkles className="h-10 w-10 text-amber-400" />}
           <span className="max-w-full truncate text-xs font-black capitalize text-slate-900">{word.english}</span>
-          <WordMarks word={word} ageGroup={ageGroup} />
+          <WordStageBadge stage={getWordStage(word)} />
         </button>)}
       </div>
     </section>}
@@ -701,11 +869,15 @@ export const ChildVocabNotebookSection: React.FC<ChildVocabNotebookSectionProps>
       <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-black text-emerald-950">{activeUnit.learnedWords}/{activeUnit.totalWords} từ</span>
     </div>
     <ul className="flex flex-col gap-2">
-      {activeUnit.lessons.map((lesson) => <li key={lesson._id}>
-        <button type="button" onClick={() => openLesson(lesson)} aria-label={`${lesson.title}, ${lesson.learnedWords} trên ${lesson.totalWords} từ`} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 border-slate-200 bg-white p-2 text-left shadow-sm transition-transform active:scale-[0.98]">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700"><BookOpen className="h-6 w-6" /></span>
+      {activeUnit.lessons.map((lesson, idx) => <li key={lesson._id}>
+        <button type="button" onClick={() => openLesson(lesson)} aria-label={`Lesson ${idx + 1}: ${lesson.title}, ${lesson.learnedWords} trên ${lesson.totalWords} từ`} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 border-slate-200 bg-white p-2 text-left shadow-sm transition-transform active:scale-[0.98]">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-amber-100 text-base font-black text-amber-800">
+            {idx + 1}
+          </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-base font-black text-slate-900">{lesson.title}</span>
+            <span className="block truncate text-base font-black text-slate-900">
+              {/^lesson\s+\d+/i.test(lesson.title) ? lesson.title : `Lesson ${idx + 1}: ${lesson.title}`}
+            </span>
             {lesson.vietnameseTitle && <span className="block truncate text-xs font-bold text-slate-600">{lesson.vietnameseTitle}</span>}
             <span className="block text-xs font-bold text-slate-600">{lesson.learnedWords}/{lesson.totalWords} từ · {lesson.masteredWords} đã thuộc</span>
           </span>
@@ -725,9 +897,10 @@ export const ChildVocabNotebookSection: React.FC<ChildVocabNotebookSectionProps>
       </div>
     </div>
     <div className="flex flex-wrap gap-2">
-      <FilterButton value="all" label="Tất cả" count={activeLesson.words.length} icon={<BookMarked size={18} />} selected={filter === 'all'} onSelect={setFilter} />
-      <FilterButton value="due" label="Cần ôn" count={activeLesson.dueWords} icon={<Droplets size={18} />} selected={filter === 'due'} onSelect={setFilter} />
-      <FilterButton value="mastered" label="Đã thuộc" count={activeLesson.masteredWords} icon={<Star size={18} />} selected={filter === 'mastered'} onSelect={setFilter} />
+      <FilterButton value={'all' as any} label="Tất cả" count={activeLesson.words.length} icon={<BookMarked size={18} />} selected={filter === 'all'} onSelect={() => setFilter('all')} />
+      <FilterButton value={'learning' as any} label="Đang học" count={activeLesson.words.filter((w) => getWordStage(w, stageOverrides[w.vocabId]) === 'learning').length} icon={<Droplets size={18} />} selected={filter === 'learning'} onSelect={() => setFilter('learning')} />
+      <FilterButton value={'familiar' as any} label="Làm quen" count={activeLesson.words.filter((w) => getWordStage(w, stageOverrides[w.vocabId]) === 'familiar').length} icon={<Sparkles size={18} />} selected={filter === 'familiar'} onSelect={() => setFilter('familiar')} />
+      <FilterButton value={'mastered' as any} label="Thành thạo" count={activeLesson.words.filter((w) => getWordStage(w, stageOverrides[w.vocabId]) === 'mastered').length} icon={<Star size={18} />} selected={filter === 'mastered'} onSelect={() => setFilter('mastered')} />
     </div>
     {lessonWords.length === 0
       ? <div className="flex min-h-48 flex-col items-center justify-center gap-2 rounded-3xl bg-white p-4 text-center">
@@ -745,7 +918,31 @@ export const ChildVocabNotebookSection: React.FC<ChildVocabNotebookSectionProps>
           confirmed={!offline}
           opinionated={Boolean(opinions[word.vocabId])}
           cardRef={(element) => { if (element) cardRefs.current.set(word.vocabId, element); else cardRefs.current.delete(word.vocabId); }}
-          onOpen={(item) => openDetail(item, lessonWords)}
+          onOpen={(item) => {
+            sfx.playPop();
+            const seenIds = new Set<string>([item.vocabId]);
+            const distractors: VocabReviewWord[] = [];
+            const addPool = (list: VocabReviewWord[]) => {
+              for (const w of list) {
+                if (seenIds.has(w.vocabId)) continue;
+                seenIds.add(w.vocabId);
+                distractors.push(w);
+              }
+            };
+            addPool(lessonWords);
+            if (distractors.length < 3 && activeUnit) {
+              for (const l of activeUnit.lessons) addPool(l.words || []);
+            }
+            if (distractors.length < 3) {
+              addPool(notebook?.dueToday || []);
+            }
+            setStage2Practice({
+              words: [item],
+              distractors,
+              title: item.english,
+              startedAt: Date.now()
+            });
+          }}
         />)}
       </div>}
   </div>;
@@ -765,7 +962,17 @@ export const ChildVocabNotebookSection: React.FC<ChildVocabNotebookSectionProps>
         <div className="min-w-32 flex-1">
           <h3 className="text-lg font-black capitalize text-slate-900">{word.english}</h3>
           <p className="text-sm font-bold text-slate-700">{word.vietnamese} · Cấp {word.level}/{word.maxLevel} · {word.dueOn ? duePhrase(word, notebook?.today || '') || `Ôn ngày ${word.dueOn}` : 'Chưa có lịch ôn'}</p>
-          <div className="mt-1"><WordMarks word={word} ageGroup={ageGroup} size="md" /></div>
+          <div className="mt-1">
+            <span
+              className={`inline-block rounded-full px-3 py-0.5 text-xs font-black ${
+                word.mastered
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : 'bg-amber-50 text-amber-700'
+              }`}
+            >
+              {word.mastered ? 'Đã thuộc' : 'Chưa thuộc'}
+            </span>
+          </div>
           {opinions[word.vocabId] && <p className="text-xs font-bold text-amber-700">Ý kiến của bé: đã nhớ rồi</p>}
         </div>
         <button type="button" onClick={() => void playWordAudio(word.english, word.audioUrl)} aria-label={`Nghe từ ${word.english}`} className="min-h-12 min-w-12 rounded-xl bg-sky-100 text-sky-900"><Volume2 className="mx-auto" /></button>
@@ -850,6 +1057,84 @@ export const ChildVocabNotebookSection: React.FC<ChildVocabNotebookSectionProps>
           </div>
         </div>
       </div>}
+      {stage2Practice && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-amber-50">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-white px-4 py-2.5 shadow-xs">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setStage2Practice(null)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border-2 border-slate-200 bg-slate-50 px-3 text-xs font-black text-slate-700 transition-colors hover:bg-slate-100 cursor-pointer sm:text-sm"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Quay về danh sách từ vựng
+              </button>
+              <h3 className="flex flex-wrap items-center gap-1.5 text-base font-black text-slate-800 sm:text-lg">
+                <span>Luyện tập:</span>
+                {stage2Practice.words.map((w) => (
+                  <span
+                    key={w.vocabId}
+                    className="rounded-full border border-amber-300 bg-amber-100 px-3 py-0.5 text-sm font-black text-amber-950 capitalize"
+                  >
+                    {w.english}
+                  </span>
+                ))}
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setStage2Practice(null)}
+              aria-label="Đóng luyện tập"
+              className="grid h-10 w-10 place-items-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto p-2 sm:p-4">
+            <Stage2PracticeFlow
+              vocabulary={practiceVocab}
+              distractorVocabulary={practiceDistractors}
+              lessonId={`notebook-review-${stage2Practice.startedAt}`}
+              lessonTitle={stage2Practice.title}
+              ageGroup={ageGroup}
+              onComplete={async () => {
+                const wordsToUpdate = stage2Practice.words;
+                const now = Date.now();
+                setStage2Practice(null);
+                setStageOverrides((prev) => {
+                  const next = { ...prev };
+                  for (const word of wordsToUpdate) {
+                    const currentStage = getWordStage(word, prev[word.vocabId]);
+                    const prevUpdatedAt = prev[word.vocabId]?.updatedAt ?? 0;
+                    if (currentStage === 'learning') {
+                      next[word.vocabId] = { status: 'familiar', updatedAt: now };
+                    } else if (currentStage === 'familiar' && (prevUpdatedAt === 0 || now - prevUpdatedAt >= SEVEN_DAYS_MS)) {
+                      next[word.vocabId] = { status: 'mastered', updatedAt: now };
+                    }
+                  }
+                  try {
+                    localStorage.setItem('kc_notebook_word_stages', JSON.stringify(next));
+                  } catch {
+                    // Ignore storage errors.
+                  }
+                  return next;
+                });
+                await Promise.allSettled(
+                  wordsToUpdate.map((word) =>
+                    vocabReviewService.recordOutcome({
+                      vocabId: word.vocabId,
+                      isCorrect: true,
+                      wrongAttempts: 0,
+                      submissionId: `notebook-stage2-${word.vocabId}-${Date.now()}`
+                    })
+                  )
+                );
+                await loadNotebook();
+              }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

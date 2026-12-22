@@ -922,13 +922,8 @@ export const VideoWatchPage: React.FC = () => {
                     <section className="rounded-2xl border-2 border-slate-100 bg-white p-3 shadow-sm">
                       <h2 className="flex items-center justify-center gap-1.5 text-[13px] font-black uppercase tracking-wide text-slate-800">
                         <Subtitles className="h-4 w-4 text-sky-600" aria-hidden="true" />
-                        Luyện đọc từng câu ({cueCount} câu)
+                        Nghe từng câu ({cueCount} câu)
                       </h2>
-                      {sentenceCues.length > 0 && (
-                        <p className="mt-0.5 text-center text-[10px] font-bold text-slate-500">
-                          Bấm số để phát câu đó · câu đang chọn/phát được tô xanh
-                        </p>
-                      )}
                       {sentenceCues.length > 0 ? (
                         <>
                           <div className="mt-2.5 flex flex-wrap justify-center gap-1.5">
@@ -957,11 +952,11 @@ export const VideoWatchPage: React.FC = () => {
                                       ? label
                                       : `${label} · ${formatCueTimestamp(cue.start)}–${formatCueTimestamp(cue.end)}`
                                   }
-                                  className={`grid h-[34px] w-[34px] place-items-center rounded-lg border-2 text-[12px] font-black tabular-nums transition-colors cursor-pointer ${
+                                  className={`relative grid h-[34px] w-[34px] place-items-center rounded-lg border-2 text-[12px] font-black tabular-nums transition-colors cursor-pointer ${
                                     isCurrent
-                                      ? 'border-sky-600 bg-sky-600 text-white shadow-sm'
+                                      ? 'border-sky-600 bg-sky-600 text-white shadow-sm ring-2 ring-sky-200'
                                       : read
-                                        ? 'border-sky-200 bg-sky-50 text-sky-700'
+                                        ? 'border-emerald-500 bg-emerald-500 text-white shadow-xs hover:bg-emerald-600'
                                         : 'border-slate-200 bg-white text-slate-700 hover:border-sky-300 hover:bg-sky-50'
                                   }`}
                                 >
@@ -971,7 +966,7 @@ export const VideoWatchPage: React.FC = () => {
                             })}
                           </div>
                           <p className="mt-2 text-center text-[10px] font-bold text-slate-500">
-                            Đã đọc {readIdx.length}/{sentenceCues.length} câu
+                            Đã nghe {readIdx.length}/{sentenceCues.length} câu
                           </p>
                         </>
                       ) : (
@@ -982,28 +977,30 @@ export const VideoWatchPage: React.FC = () => {
                       )}
                     </section>
 
-                    <div className="rounded-2xl border-2 border-slate-100 bg-white px-4 py-4 text-center shadow-sm">
+                    <div
+                      className={`rounded-2xl border-2 px-4 py-4 text-center shadow-sm transition-colors ${
+                        focusCue && readIdx.includes(focusCue.idx)
+                          ? 'border-emerald-200 bg-emerald-50/70'
+                          : 'border-slate-100 bg-white'
+                      }`}
+                    >
                       {focusCue ? (
                         <>
                           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-black text-sky-700">
+                            <span
+                              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-black ${
+                                readIdx.includes(focusCue.idx)
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-sky-50 text-sky-700'
+                              }`}
+                            >
                               Câu {focusCue.idx}/{sentenceCues.length}
-                              <span className="text-sky-400">·</span>
+                              <span className={readIdx.includes(focusCue.idx) ? 'text-emerald-500' : 'text-sky-400'}>·</span>
                               <span className="tabular-nums">
                                 {formatCueTimestamp(focusCue.start)} – {formatCueTimestamp(focusCue.end)}
                               </span>
                             </span>
                             <div className="flex items-center gap-1.5">
-                              {focusCue.text && (
-                                <button
-                                  type="button"
-                                  onClick={() => void playWordAudio(focusCue.text)}
-                                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 text-[11px] font-black text-sky-700 transition-colors hover:bg-sky-100 cursor-pointer"
-                                >
-                                  <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                  Đọc câu
-                                </button>
-                              )}
                               <button
                                 type="button"
                                 onClick={() => {

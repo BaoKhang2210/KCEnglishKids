@@ -702,7 +702,7 @@ export const Stage2PracticeFlow: React.FC<Stage2PracticeFlowProps> = ({
         (checkpoint?.questions || []).filter((question) => question.turn === 1)
           .map((question) => [question.wordId, question.variant || (question.type === 'LOOK_WORD' ? 'B' : 'A')]),
       );
-      return buildPracticePlan(vocabulary, effectiveAgeGroup, statsMap, undefined, 3, unitNumber, lessonNumber, storedVariants);
+      return buildPracticePlan(vocabulary, effectiveAgeGroup, statsMap, undefined, 3, unitNumber, lessonNumber, storedVariants, distractorVocabulary);
     },
     // Freeze the randomized question order for this lesson session.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1160,14 +1160,21 @@ export const Stage2PracticeFlow: React.FC<Stage2PracticeFlowProps> = ({
         if (currentQ.turn === 1 && currentQ.variant === 'B') playWordAudio(currentQ.targetVocab.english, currentQ.targetVocab.audioUrl);
         else playPrompt();
       }, 300);
-      if (currentQ.turn === 1 && !currentQ.isRequeue && !requeuedWordIds.has(currentQ.wordId)) {
+      if (vocabulary.length > 1 && currentQ.turn === 1 && !currentQ.isRequeue && !requeuedWordIds.has(currentQ.wordId)) {
         const otherVariant = currentQ.variant === 'A' ? 'B' : 'A';
         const allowed = roundOneVariantsByAge[effectiveAgeGroup] || ['A'];
         const retryVariant = allowed.includes(otherVariant) ? otherVariant : currentQ.variant || 'A';
         const retryType = retryVariant === 'B' ? 'LOOK_WORD' as const : 'LT' as const;
         const targetWord = currentQ.targetVocab;
         const retryCount = retryVariant === 'B' ? (effectiveAgeGroup === '3-4' ? 2 : 3) : getAgeOptionsLimits(effectiveAgeGroup).ltStart;
-        const retryDistractors = shuffle(vocabulary.filter((word) => (word._id || (word as any).id || word.english) !== currentQ.wordId)).slice(0, retryCount - 1);
+        const retryPoolMap = new Map<string, Vocabulary>();
+        for (const word of [...vocabulary, ...distractorVocabulary]) {
+          const wId = word._id || (word as any).id || word.english;
+          if (wId && wId !== currentQ.wordId && !retryPoolMap.has(wId)) {
+            retryPoolMap.set(wId, word);
+          }
+        }
+        const retryDistractors = shuffle([...retryPoolMap.values()]).slice(0, retryCount - 1);
         const retryOptions = shuffle([targetWord, ...retryDistractors]);
         const retryQuestion: PracticeQuestion = {
           ...currentQ,
