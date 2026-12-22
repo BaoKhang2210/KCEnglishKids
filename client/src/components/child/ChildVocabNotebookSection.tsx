@@ -38,7 +38,7 @@ import { childSpeechEngine } from '../../utils/speechRecognition';
 import { getSensibleSentenceClient } from '../../utils/sentenceDictionary';
 import { KokoMascot } from './KokoMascot';
 import { ListenChooseEngine } from './games/ListenChooseEngine';
-import { RoundMark, Stage2RoundMarks } from './lesson/Stage2RoundMarks';
+import { RoundMark } from './lesson/Stage2RoundMarks';
 import { MemoryTreeIcon, memoryTreeLabel } from './vocab/MemoryTreeIcon';
 
 interface ChildVocabNotebookSectionProps {
@@ -161,7 +161,7 @@ function getWordStage(
   if (word.mastered || override?.status === 'mastered') return 'mastered';
   if (override?.status === 'familiar') return 'familiar';
   const hasRounds = Array.isArray(word.lastRounds) && word.lastRounds.some((r) => r.code != null);
-  if (hasRounds && word.lastRounds.every((r) => r.code == null || r.correct !== false)) {
+  if (hasRounds && word.lastRounds.every((r) => r.code == null || r.isCorrect !== false)) {
     return 'familiar';
   }
   return 'learning';
@@ -389,7 +389,7 @@ export const ChildVocabNotebookSection: React.FC<ChildVocabNotebookSectionProps>
       if (ov.status === 'mastered') return { ...w, mastered: true, dueOn: null };
       if (ov.status === 'familiar') {
         const dueDate = new Date(ov.updatedAt + SEVEN_DAYS_MS).toISOString().slice(0, 10);
-        return { ...w, mastered: false, dueOn: dueDate, lastRounds: [{ code: 1, correct: true }] };
+        return { ...w, mastered: false, dueOn: dueDate, lastRounds: [{ code: 1, isCorrect: true }] };
       }
       return w;
     };
@@ -576,7 +576,7 @@ export const ChildVocabNotebookSection: React.FC<ChildVocabNotebookSectionProps>
       ? allWords.filter((word) => `${word.english} ${word.vietnamese}`.toLocaleLowerCase().includes(query))
       : allWords;
   }, [allWords, searchQuery]);
-  const averageScore = notebook?.summary.total ? Math.round(notebook.summary.mastered / notebook.summary.total * 100) : 0;
+
 
   const openDetail = (word: VocabReviewWord, list: VocabReviewWord[]) => {
     returnFocusId.current = word.vocabId;
@@ -1121,15 +1121,14 @@ export const ChildVocabNotebookSection: React.FC<ChildVocabNotebookSectionProps>
                 });
                 await Promise.allSettled(
                   wordsToUpdate.map((word) =>
-                    vocabReviewService.recordOutcome({
-                      vocabId: word.vocabId,
+                    vocabReviewService.record(childId, word.vocabId, {
                       isCorrect: true,
                       wrongAttempts: 0,
                       submissionId: `notebook-stage2-${word.vocabId}-${Date.now()}`
                     })
                   )
                 );
-                await loadNotebook();
+                await refresh();
               }}
             />
           </div>
