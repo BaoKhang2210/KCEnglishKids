@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, ChevronLeft, ChevronRight, Mic, Play, Sparkles, Square, Star, Volume2 } from 'lucide-react';
 import type { SpeakingAssessmentResult, VideoCue } from '../../../types';
 import { videoSpeakingApi } from '../../../services/api';
-import { playWordAudio, sfx, stopWordAudio } from '../../../utils/audio';
+import { playWordAudio, stopWordAudio } from '../../../utils/audio';
 import { blobToWav16kBase64 } from '../../../utils/audioWav';
 import { formatCueTimestamp, splitCueWords } from './videoLibraryUtils';
 
@@ -195,13 +195,6 @@ export const VideoSpeakingStudio: React.FC<VideoSpeakingStudioProps> = ({
     }
     setError('');
     setSelectedIndex(next);
-  };
-
-  const markDone = () => {
-    if (!activeCue || done || isRecording) return;
-    setLocalDone((current) => (current.includes(activeCue.idx) ? current : [...current, activeCue.idx]));
-    sfx.playSpeakingBravo();
-    onSpeakCue(activeCue);
   };
 
   return (
